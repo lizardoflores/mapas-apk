@@ -1,0 +1,11 @@
+{
+  "name": "paradas-en-ruta",
+  "version": "8.0.0",
+  "private": true,
+  "description": "Proyecto Capacitor Android para Paradas en Ruta v8",
+  "scripts": {
+    "cap:configure": "python3 scripts/configure-android.py",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android"
+  }
+}
