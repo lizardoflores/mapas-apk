@@ -13,6 +13,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Verify Android Auto source files
+        run: |
+          test -d "android-auto" || { echo "ERROR: Falta la carpeta android-auto/ en el repositorio."; exit 1; }
+          test -d "android-icons" || { echo "ERROR: Falta la carpeta android-icons/ en el repositorio."; exit 1; }
+          test -f "scripts/configure-android.py" || { echo "ERROR: Falta scripts/configure-android.py."; exit 1; }
+          test -f "android-auto/res/xml/automotive_app_desc.xml" || { echo "ERROR: Falta automotive_app_desc.xml."; exit 1; }
+          test -f "android-auto/java/cl/paradas/ruta/auto/ParadasCarAppService.java" || { echo "ERROR: Falta ParadasCarAppService.java."; exit 1; }
+          test -f "android-auto/java/cl/paradas/ruta/auto/PoiListScreen.java" || { echo "ERROR: Falta PoiListScreen.java."; exit 1; }
+          echo "OK: Archivos base de Android Auto e íconos presentes."
+
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
@@ -36,14 +46,70 @@ jobs:
       - name: Sync web assets with Android
         run: npx cap sync android
 
-      - name: Apply manifest permissions, queries and app icons
+      - name: Apply Android Auto, manifest permissions, queries and app icons
         run: python3 scripts/configure-android.py
+
+      - name: Verify Android Auto configuration before build
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          APP_GRADLE="android/app/build.gradle"
+          VARS_GRADLE="android/variables.gradle"
+
+          grep -q "ParadasCarAppService" "$MANIFEST" || { echo "ERROR: ParadasCarAppService ausente en $MANIFEST"; exit 1; }
+          grep -q "androidx.car.app.category.POI" "$MANIFEST" || { echo "ERROR: Categoría POI ausente en $MANIFEST"; exit 1; }
+          grep -q "com.google.android.gms.car.application" "$MANIFEST" || { echo "ERROR: meta-data car.application ausente en $MANIFEST"; exit 1; }
+          grep -q "androidx.car.app.minCarApiLevel" "$MANIFEST" || { echo "ERROR: meta-data minCarApiLevel ausente en $MANIFEST"; exit 1; }
+          grep -q "androidx.car.app.MAP_TEMPLATES" "$MANIFEST" || { echo "ERROR: Permiso MAP_TEMPLATES ausente en $MANIFEST"; exit 1; }
+          grep -q "androidx.car.app:app" "$APP_GRADLE" || { echo "ERROR: Dependencia androidx.car.app:app ausente en $APP_GRADLE"; exit 1; }
+          test -f "android/app/src/main/res/xml/automotive_app_desc.xml" || { echo "ERROR: automotive_app_desc.xml no fue copiado."; exit 1; }
+          test -f "android/app/src/main/java/cl/paradas/ruta/auto/ParadasCarAppService.java" || { echo "ERROR: ParadasCarAppService.java no fue copiado."; exit 1; }
+          if [ -f "$VARS_GRADLE" ]; then
+            MIN_SDK=$(grep -oE 'minSdkVersion[[:space:]]*=[[:space:]]*[0-9]+' "$VARS_GRADLE" | grep -oE '[0-9]+' | head -n 1 || true)
+            echo "minSdkVersion detectado: ${MIN_SDK:-desconocido}"
+            if [ -n "$MIN_SDK" ] && [ "$MIN_SDK" -lt 23 ]; then
+              echo "ERROR: minSdkVersion ($MIN_SDK) debe ser >= 23 para androidx.car.app."
+              exit 1
+            fi
+          fi
+          echo "OK: Configuración previa de Android Auto verificada."
 
       - name: Build Debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+
+      - name: Verify Android Auto declarations in compiled APK
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK" || { echo "ERROR: No se generó $APK"; exit 1; }
+
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          AAPT2=""
+          AAPT=""
+          if [ -n "$SDK_DIR" ] && [ -d "$SDK_DIR/build-tools" ]; then
+            AAPT2=$(find "$SDK_DIR/build-tools" -maxdepth 2 -type f -name aapt2 2>/dev/null | sort -V | tail -n 1 || true)
+            AAPT=$(find "$SDK_DIR/build-tools" -maxdepth 2 -type f -name aapt 2>/dev/null | sort -V | tail -n 1 || true)
+          fi
+
+          DUMP=$(mktemp)
+          trap 'rm -f "$DUMP"' EXIT
+
+          if [ -n "$AAPT2" ]; then
+            "$AAPT2" dump xmltree "$APK" --file AndroidManifest.xml > "$DUMP"
+          elif [ -n "$AAPT" ]; then
+            "$AAPT" dump xmltree "$APK" AndroidManifest.xml > "$DUMP"
+          else
+            echo "ADVERTENCIA: No se encontró aapt2/aapt en ${SDK_DIR:-SDK}/build-tools; se omite inspección del binario."
+            exit 0
+          fi
+
+          grep -q "ParadasCarAppService" "$DUMP" || { echo "ERROR: ParadasCarAppService ausente en el APK compilado."; exit 1; }
+          grep -q "androidx.car.app.category.POI" "$DUMP" || { echo "ERROR: Categoría POI ausente en el APK compilado."; exit 1; }
+          grep -q "com.google.android.gms.car.application" "$DUMP" || { echo "ERROR: meta-data car.application ausente en el APK compilado."; exit 1; }
+          grep -q "androidx.car.app.minCarApiLevel" "$DUMP" || { echo "ERROR: meta-data minCarApiLevel ausente en el APK compilado."; exit 1; }
+          grep -q "androidx.car.app.MAP_TEMPLATES" "$DUMP" || { echo "ERROR: Permiso MAP_TEMPLATES ausente en el APK compilado."; exit 1; }
+          echo "OK: APK compilado incluye servicio POI, permisos y metadatos de Android Auto."
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
