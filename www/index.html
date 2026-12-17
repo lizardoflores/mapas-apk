@@ -1597,6 +1597,7 @@
       localStorage.setItem(PREFS_KEY, JSON.stringify({
         roomCode, userAlias, activeMapKey, sortByDistance
       }));
+      syncNativeAutoState(false);
     }
 
     function showToast(msg) {
@@ -1744,11 +1745,29 @@
         poisMap = {};
       }
       refreshUI();
+      syncNativeAutoState(true);
     }
 
     function saveLocalCache() {
       try {
         localStorage.setItem(LOCAL_CACHE_PREFIX + roomCode, JSON.stringify(poisMap));
+      } catch {}
+      syncNativeAutoState(true);
+    }
+
+    function syncNativeAutoState(includePois = true) {
+      try {
+        const plugin = window.Capacitor?.Plugins?.ParadasSync;
+        if (!plugin || typeof plugin.syncState !== 'function') return;
+        const payload = {
+          roomCode: roomCode || 'hacia-puerto-montt',
+          sentido: document.getElementById('sentidoFilter')?.value || 'TODOS',
+          tipo: document.getElementById('tipoFilter')?.value || 'TODOS'
+        };
+        if (includePois) {
+          payload.poisJson = JSON.stringify(poisMap || {});
+        }
+        plugin.syncState(payload);
       } catch {}
     }
 
@@ -2256,8 +2275,8 @@
     // =========================================================================
     // EVENTOS DE INTERFAZ
     // =========================================================================
-    document.getElementById('tipoFilter').addEventListener('change', () => { haptic(10); refreshUI(); });
-    document.getElementById('sentidoFilter').addEventListener('change', () => { haptic(10); refreshUI(); });
+    document.getElementById('tipoFilter').addEventListener('change', () => { haptic(10); refreshUI(); syncNativeAutoState(false); });
+    document.getElementById('sentidoFilter').addEventListener('change', () => { haptic(10); refreshUI(); syncNativeAutoState(false); });
     document.getElementById('wakeLockBtn').addEventListener('click', toggleWakeLock);
     document.getElementById('roomChipBtn').addEventListener('click', openSettingsModal);
 
