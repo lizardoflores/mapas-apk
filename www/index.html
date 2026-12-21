@@ -2,8 +2,9 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta id="themeColorMeta" name="theme-color" content="#2563eb">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta id="themeColorMeta" name="theme-color" content="#0f172a">
+  <meta name="color-scheme" content="light dark">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -17,34 +18,52 @@
 
   <style>
     :root {
+      color-scheme: light;
       --bg-card: #ffffff;
       --bg-card-glass: rgba(255, 255, 255, 0.94);
       --bg-subtle: #f1f5f9;
+      --surface-container: #f8fafc;
+      --surface-container-high: #e2e8f0;
       --text-main: #0f172a;
       --text-muted: #475569;
       --primary: #2563eb;
       --primary-dark: #1d4ed8;
       --primary-soft: #eff6ff;
+      --primary-ring: rgba(37, 99, 235, 0.28);
       --danger: #e11d48;
+      --danger-soft: #ffe4e6;
       --success: #10b981;
       --warning: #f59e0b;
       --border: #e2e8f0;
       --shadow-xl: 0 14px 32px -6px rgba(15, 23, 42, 0.28);
       --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.14);
-      --safe-top: env(safe-area-inset-top, 10px);
-      --safe-bottom: env(safe-area-inset-bottom, 14px);
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.1);
+      --native-safe-top: 0px;
+      --native-safe-bottom: 0px;
+      --native-safe-left: 0px;
+      --native-safe-right: 0px;
+      --native-ime-bottom: 0px;
+      --safe-top: max(env(safe-area-inset-top, 0px), var(--native-safe-top), 10px);
+      --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom), 14px);
+      --safe-left: max(env(safe-area-inset-left, 0px), var(--native-safe-left), 0px);
+      --safe-right: max(env(safe-area-inset-right, 0px), var(--native-safe-right), 0px);
       --font-sans: "Roboto", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     }
 
     body.dark-ui {
+      color-scheme: dark;
       --bg-card: #1e293b;
       --bg-card-glass: rgba(30, 41, 59, 0.94);
       --bg-subtle: #0f172a;
+      --surface-container: #162032;
+      --surface-container-high: #334155;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
       --primary: #3b82f6;
       --primary-dark: #2563eb;
-      --primary-soft: rgba(59, 130, 246, 0.18);
+      --primary-soft: rgba(59, 130, 246, 0.2);
+      --primary-ring: rgba(59, 130, 246, 0.36);
+      --danger-soft: rgba(225, 29, 72, 0.2);
       --border: #334155;
     }
 
@@ -66,6 +85,67 @@
       font-family: var(--font-sans);
       color: var(--text-main);
       background: #0f172a;
+      scrollbar-width: none;
+    }
+    html::-webkit-scrollbar, body::-webkit-scrollbar,
+    .poi-list-body::-webkit-scrollbar, .poi-form-body::-webkit-scrollbar,
+    .cfg-body::-webkit-scrollbar, .del-modal-body::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Splash de arranque coordinado con Android 12+ */
+    .app-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    .app-splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .app-splash-logo {
+      width: 112px;
+      height: 112px;
+      filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+    }
+    .app-splash-title {
+      color: #f8fafc;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+    .app-splash-bar {
+      width: 112px;
+      height: 3px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.25);
+      overflow: hidden;
+      position: relative;
+    }
+    .app-splash-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      border-radius: 99px;
+      background: #3b82f6;
+      animation: splashSlide 0.9s ease-in-out infinite;
+    }
+    @keyframes splashSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(240%); }
     }
 
     #map {
@@ -73,14 +153,58 @@
       height: 100%;
       z-index: 1;
       touch-action: none;
+      background: #0f172a;
     }
 
-    /* Cabecera Flotante Android: Pila derecha con Botones + Room + GPS + Sentido */
+    /* Ripple Material 3 ligero sin dependencias */
+    .m3-press {
+      position: relative;
+      overflow: hidden;
+    }
+    .m3-press::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: currentColor;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      pointer-events: none;
+    }
+    .m3-press:active::after { opacity: 0.1; }
+
+    /* Banner de estado sin conexión */
+    .offline-banner {
+      position: fixed;
+      top: calc(var(--safe-top) + 8px);
+      left: calc(var(--safe-left) + 12px);
+      z-index: 1005;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      background: rgba(180, 83, 9, 0.95);
+      color: #ffffff;
+      padding: 6px 11px;
+      border-radius: 99px;
+      font-size: 11.5px;
+      font-weight: 800;
+      box-shadow: var(--shadow-md);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      max-width: calc(100vw - 180px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .offline-banner.visible { display: inline-flex; }
+    .offline-banner .dot { background: #fde68a; }
+
+    /* Cabecera Flotante Android */
     .header-dock {
       position: fixed;
       top: calc(var(--safe-top) + 8px);
-      left: 12px;
-      right: 12px;
+      left: calc(var(--safe-left) + 12px);
+      right: calc(var(--safe-right) + 12px);
       z-index: 1000;
       display: flex;
       justify-content: flex-end;
@@ -108,8 +232,8 @@
       height: 44px;
       border-radius: 50%;
       background: var(--bg-card-glass);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       box-shadow: var(--shadow-md);
       display: flex;
@@ -120,8 +244,7 @@
       flex-shrink: 0;
       transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
     }
-
-    .circle-btn:active { transform: scale(0.91); }
+    .circle-btn:active { transform: scale(0.92); }
     .circle-btn.active {
       background: var(--primary);
       color: #ffffff;
@@ -133,8 +256,8 @@
       align-items: center;
       gap: 6px;
       background: var(--bg-card-glass);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       padding: 6px 11px;
       border-radius: 99px;
       font-size: 11.5px;
@@ -144,20 +267,21 @@
       border: 1px solid var(--border);
       white-space: nowrap;
       pointer-events: auto;
+      font-variant-numeric: tabular-nums;
     }
 
-    .room-chip-btn {
+    .room-chip-btn, .gps-chip-btn {
       cursor: pointer;
       transition: transform 0.12s ease, border-color 0.15s ease;
     }
-    .room-chip-btn:active { transform: scale(0.95); }
+    .room-chip-btn:active, .gps-chip-btn:active { transform: scale(0.95); }
 
     .sentido-pill-select {
       height: 34px;
       padding: 0 28px 0 11px;
       background-color: var(--bg-card-glass);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--border);
       border-radius: 99px;
       box-shadow: var(--shadow-md);
@@ -173,7 +297,6 @@
       cursor: pointer;
       pointer-events: auto;
     }
-
     .sentido-pill-select:focus { border-color: var(--primary); }
 
     .dot {
@@ -190,12 +313,12 @@
     .next-poi-hud {
       position: fixed;
       bottom: calc(var(--safe-bottom) + 74px);
-      left: 12px;
-      right: 12px;
+      left: calc(var(--safe-left) + 12px);
+      right: calc(var(--safe-right) + 12px);
       z-index: 990;
       background: var(--bg-card-glass);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 10px 14px;
@@ -206,7 +329,6 @@
       gap: 10px;
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
-
     .next-poi-hud.visible { display: flex; }
 
     .hud-info {
@@ -233,6 +355,7 @@
       padding: 1px 6px;
       border-radius: 6px;
       font-weight: 800;
+      font-variant-numeric: tabular-nums;
     }
 
     .hud-title {
@@ -251,6 +374,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
     }
 
     .hud-actions {
@@ -277,12 +401,12 @@
     .hud-waze { background: #0284c7; color: #ffffff !important; }
     .hud-maps { background: var(--primary); color: #ffffff !important; }
 
-    /* Barra de acción inferior estilo Android */
+    /* Barra de acción inferior */
     .bottom-dock {
       position: fixed;
       bottom: calc(var(--safe-bottom) + 10px);
-      left: 12px;
-      right: 12px;
+      left: calc(var(--safe-left) + 12px);
+      right: calc(var(--safe-right) + 12px);
       z-index: 1000;
       display: flex;
       justify-content: space-between;
@@ -313,6 +437,7 @@
       font-size: 14px;
       font-weight: 800;
       cursor: pointer;
+      font-variant-numeric: tabular-nums;
       transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
     }
 
@@ -322,19 +447,16 @@
       color: var(--text-main);
       flex-shrink: 0;
     }
-
     .fab-gps.following {
       background: var(--primary);
       color: #ffffff;
       border-color: var(--primary);
     }
-
     .fab-secondary:active { transform: scale(0.93); }
 
-    /* Botón circular (+) para agregar POI al lado derecho de la pantalla */
     .fab-add-circle {
-      width: 54px;
-      height: 54px;
+      width: 56px;
+      height: 56px;
       border-radius: 50%;
       background: var(--primary);
       color: #ffffff;
@@ -348,13 +470,12 @@
       pointer-events: auto;
       transition: transform 0.12s ease, background 0.15s ease;
     }
-
     .fab-add-circle:active {
       background: var(--primary-dark);
       transform: scale(0.91);
     }
 
-    /* Indicador visual de pulsación larga en mapa */
+    /* Indicador visual de pulsación larga */
     .longpress-ring {
       position: fixed;
       width: 56px;
@@ -368,19 +489,18 @@
       z-index: 1500;
       animation: pulseRing 0.55s ease-out forwards;
     }
-
     @keyframes pulseRing {
       0% { transform: scale(0.35); opacity: 0.3; }
       100% { transform: scale(1.15); opacity: 1; }
     }
 
     /* =========================================================================
-       1. ESTILOS EXCLUSIVOS: LISTA DE SELECCIÓN DE POIs (#listSheet)
+       1. LISTA DE PARADAS (#listSheet)
        ========================================================================= */
     .poi-list-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.22);
+      background: rgba(15, 23, 42, 0.25);
       z-index: 2000;
       display: none;
       justify-content: flex-start;
@@ -388,18 +508,17 @@
       opacity: 0;
       transition: opacity 0.22s ease;
     }
-
     .poi-list-backdrop.open { display: flex; opacity: 1; }
 
     .poi-list-panel {
-      width: 60vw;
-      max-width: 60vw;
-      height: 70dvh;
-      max-height: 70dvh;
+      width: min(76vw, 390px);
+      max-width: 90vw;
+      height: 74dvh;
+      max-height: 74dvh;
       background: var(--bg-card);
       color: var(--text-main);
-      border-radius: 0 22px 0 0;
-      padding: 0 12px calc(var(--safe-bottom) + 12px);
+      border-radius: 0 24px 0 0;
+      padding: 0 12px calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
       box-shadow: 8px -8px 28px rgba(15, 23, 42, 0.28);
       transform: translateY(100%);
       transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1);
@@ -407,7 +526,6 @@
       flex-direction: column;
       overscroll-behavior: contain;
     }
-
     .poi-list-backdrop.open .poi-list-panel { transform: translateY(0); }
     .poi-list-panel.dragging { transition: none !important; }
 
@@ -437,8 +555,8 @@
     }
 
     .poi-list-close-btn {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--bg-subtle);
@@ -458,6 +576,7 @@
       overscroll-behavior: contain;
       padding-top: 2px;
       flex: 1;
+      scrollbar-width: none;
     }
 
     .list-toolbar {
@@ -477,9 +596,9 @@
     .list-tipo-select {
       width: 100%;
       min-width: 0;
-      height: 36px;
+      height: 38px;
       padding: 0 26px 0 10px;
-      border-radius: 10px;
+      border-radius: 12px;
       border: 1.5px solid var(--border);
       background-color: var(--bg-subtle);
       color: var(--text-main);
@@ -494,12 +613,17 @@
     }
     .list-tipo-select:focus { border-color: var(--primary); }
 
-    .list-search {
+    .search-wrap {
+      position: relative;
       flex: 1;
       min-width: 0;
-      height: 36px;
-      padding: 0 10px;
-      border-radius: 10px;
+    }
+
+    .list-search {
+      width: 100%;
+      height: 38px;
+      padding: 0 32px 0 11px;
+      border-radius: 12px;
       border: 1.5px solid var(--border);
       background: var(--bg-subtle);
       color: var(--text-main);
@@ -508,10 +632,30 @@
     }
     .list-search:focus { border-color: var(--primary); }
 
+    .search-clear-btn {
+      position: absolute;
+      right: 4px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-container-high);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .search-clear-btn.visible { display: flex; }
+
     .sort-toggle-btn {
-      height: 36px;
-      padding: 0 10px;
-      border-radius: 10px;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       background: var(--primary-soft);
       color: var(--primary);
@@ -530,15 +674,16 @@
     }
 
     .poi-list-item {
-      background: var(--bg-subtle);
+      background: var(--surface-container);
       border: 1px solid var(--border);
-      border-radius: 13px;
+      border-radius: 14px;
       padding: 10px 11px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 4px;
       cursor: pointer;
-      transition: transform 0.1s ease;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.1s ease, border-color 0.15s ease;
     }
     .poi-list-item:active { transform: scale(0.985); }
 
@@ -552,7 +697,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
 
     .poi-list-name {
@@ -565,13 +710,14 @@
     }
 
     .poi-dist-tag {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
       background: var(--primary-soft);
       color: var(--primary);
       padding: 2px 6px;
       border-radius: 6px;
       flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
     }
 
     .poi-list-bottom-row {
@@ -581,15 +727,29 @@
       gap: 6px;
     }
 
+    .poi-list-sub-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
     .poi-list-sub {
-      font-size: 12.5px;
+      font-size: 12px;
       color: var(--text-muted);
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      flex: 1;
-      min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .poi-list-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      opacity: 0.88;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .poi-item-actions {
@@ -601,7 +761,7 @@
     .poi-icon-btn {
       width: 32px;
       height: 32px;
-      border-radius: 9px;
+      border-radius: 10px;
       border: none;
       font-size: 13px;
       font-weight: 800;
@@ -613,10 +773,34 @@
     }
     .poi-icon-btn:active { transform: scale(0.92); }
     .poi-btn-waze { background: #e0f2fe; color: #0284c7; }
-    .poi-btn-del { background: #ffe4e6; color: var(--danger); }
+    body.dark-ui .poi-btn-waze { background: rgba(2, 132, 199, 0.25); color: #7dd3fc; }
+    .poi-btn-del { background: var(--danger-soft); color: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .empty-clear-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
 
     /* =========================================================================
-       2. ESTILOS EXCLUSIVOS: AGREGAR / EDITAR POI (#createSheet)
+       2. AGREGAR / EDITAR POI (#createSheet)
        ========================================================================= */
     .poi-form-backdrop {
       position: fixed;
@@ -629,25 +813,23 @@
       opacity: 0;
       transition: opacity 0.22s ease;
     }
-
     .poi-form-backdrop.open { display: flex; opacity: 1; }
 
     .poi-form-panel {
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       background: var(--bg-card);
       color: var(--text-main);
       border-radius: 26px 26px 0 0;
       padding: 0 20px calc(var(--safe-bottom) + 18px);
       box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.28);
       transform: translateY(100%);
-      transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1);
-      max-height: 88dvh;
+      transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1), padding-bottom 0.16s ease;
+      max-height: 90dvh;
       display: flex;
       flex-direction: column;
       overscroll-behavior: contain;
     }
-
     .poi-form-backdrop.open .poi-form-panel { transform: translateY(0); }
     .poi-form-panel.dragging { transition: none !important; }
 
@@ -678,47 +860,130 @@
       overscroll-behavior: contain;
       padding-top: 4px;
       flex: 1;
+      scrollbar-width: none;
     }
 
     .poi-form-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 120px 1fr;
       gap: 10px;
     }
 
     .poi-form-field { margin-bottom: 12px; }
-    .poi-form-field label {
+    .poi-form-field label,
+    .poi-form-field .field-label {
       display: block;
       font-size: 11px;
       font-weight: 700;
       color: var(--text-muted);
-      margin-bottom: 4px;
+      margin-bottom: 5px;
       text-transform: uppercase;
       letter-spacing: 0.03em;
     }
 
     .poi-form-input,
-    .poi-form-select {
+    .poi-form-textarea {
       width: 100%;
-      padding: 12px;
+      padding: 11px 12px;
       border: 1.5px solid var(--border);
       border-radius: 14px;
-      font-size: 15px;
+      font-size: 14.5px;
       font-family: inherit;
       background: var(--bg-subtle);
       color: var(--text-main);
     }
-
+    .poi-form-textarea {
+      resize: none;
+      min-height: 58px;
+      line-height: 1.35;
+    }
     .poi-form-input:focus,
-    .poi-form-select:focus {
+    .poi-form-textarea:focus {
       outline: none;
       border-color: var(--primary);
       background: var(--bg-card);
+      box-shadow: 0 0 0 3px var(--primary-ring);
     }
 
     .poi-form-input-mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Chips de categoría en formulario */
+    .tipo-chips-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .chip-btn {
+      min-height: 40px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+    }
+    .chip-btn:active { transform: scale(0.97); }
+    .chip-btn .chip-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+    .chip-btn .chip-dot svg {
+      width: 13px;
+      height: 13px;
+    }
+    .chip-btn span.chip-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chip-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    /* Control segmentado de sentido */
+    .segmented-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      background: var(--bg-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+    }
+    .seg-btn {
+      min-height: 36px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .seg-btn.selected {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
     }
 
     .poi-form-gps-row {
@@ -728,12 +993,12 @@
 
     .poi-form-gps-btn {
       flex: 0 0 auto;
-      min-height: 48px;
+      min-height: 46px;
       padding: 0 14px;
       border-radius: 14px;
       border: 1px solid var(--border);
-      background: var(--bg-subtle);
-      color: var(--text-main);
+      background: var(--primary-soft);
+      color: var(--primary);
       font-size: 12.5px;
       font-weight: 800;
       cursor: pointer;
@@ -743,7 +1008,7 @@
     .poi-form-actions {
       display: flex;
       gap: 10px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
 
     .poi-form-btn {
@@ -765,7 +1030,7 @@
     .poi-form-btn-secondary { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border); }
 
     /* =========================================================================
-       3. ESTILOS EXCLUSIVOS: CONFIGURACIÓN (#settingsSheet)
+       3. CONFIGURACIÓN (#settingsSheet)
        ========================================================================= */
     .cfg-backdrop {
       position: fixed;
@@ -778,25 +1043,23 @@
       opacity: 0;
       transition: opacity 0.22s ease;
     }
-
     .cfg-backdrop.open { display: flex; opacity: 1; }
 
     .cfg-panel {
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       background: var(--bg-card);
       color: var(--text-main);
       border-radius: 26px 26px 0 0;
       padding: 0 20px calc(var(--safe-bottom) + 18px);
       box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.28);
       transform: translateY(100%);
-      transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1);
-      max-height: 88dvh;
+      transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1), padding-bottom 0.16s ease;
+      max-height: 90dvh;
       display: flex;
       flex-direction: column;
       overscroll-behavior: contain;
     }
-
     .cfg-backdrop.open .cfg-panel { transform: translateY(0); }
     .cfg-panel.dragging { transition: none !important; }
 
@@ -827,6 +1090,7 @@
       overscroll-behavior: contain;
       padding-top: 4px;
       flex: 1;
+      scrollbar-width: none;
     }
 
     .cfg-divider {
@@ -842,6 +1106,104 @@
       margin-bottom: 10px;
       text-transform: uppercase;
       letter-spacing: 0.05em;
+    }
+
+    /* Cuadrícula visual de las 8 capas de mapa */
+    .layer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .layer-card {
+      border: 1.5px solid var(--border);
+      background: var(--surface-container);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+    }
+    .layer-card:active { transform: scale(0.97); }
+    .layer-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 2px var(--primary-ring);
+    }
+    .layer-swatch {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      border: 1px solid rgba(15, 23, 42, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+    .swatch-google_streets {
+      background: linear-gradient(135deg, #e5efe3 0%, #f1f3f4 45%, #c8dafc 100%);
+    }
+    .swatch-google_streets::after {
+      content: ""; position: absolute; left: -6px; right: -6px; top: 16px; height: 5px;
+      background: #fbbc04; transform: rotate(-22deg); border-top: 1px solid #fff; border-bottom: 1px solid #fff;
+    }
+    .swatch-google_hybrid {
+      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 52%, #1d3557 100%);
+    }
+    .swatch-google_hybrid::after {
+      content: ""; position: absolute; left: -6px; right: -6px; top: 17px; height: 4px;
+      background: #fde047; transform: rotate(-22deg); opacity: 0.9;
+    }
+    .swatch-google_sat {
+      background: radial-gradient(circle at 28% 30%, #40916c, #1b4332 62%, #0f172a 100%);
+    }
+    .swatch-osm {
+      background: linear-gradient(135deg, #f2efe9 0%, #d8ead2 55%, #aad3df 100%);
+    }
+    .swatch-osm::after {
+      content: ""; position: absolute; left: -6px; right: -6px; top: 17px; height: 4px;
+      background: #f8a962; transform: rotate(24deg);
+    }
+    .swatch-esri_sat {
+      background: radial-gradient(circle at 70% 25%, #3a5a40, #163020 65%, #0b192c 100%);
+    }
+    .swatch-carto_voyager {
+      background: linear-gradient(135deg, #fbf8f3 0%, #e7eef2 60%, #cfe4ee 100%);
+    }
+    .swatch-carto_voyager::after {
+      content: ""; position: absolute; left: -6px; right: -6px; top: 17px; height: 3px;
+      background: #94a3b8; transform: rotate(-20deg);
+    }
+    .swatch-carto_dark {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #09131c 100%);
+    }
+    .swatch-carto_dark::after {
+      content: ""; position: absolute; left: -6px; right: -6px; top: 17px; height: 3px;
+      background: #38bdf8; transform: rotate(-20deg); opacity: 0.65;
+    }
+    .swatch-opentopo {
+      background: repeating-linear-gradient(-30deg, #e7e5c5, #e7e5c5 6px, #c8d5b9 6px, #c8d5b9 11px);
+    }
+    .layer-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .layer-name {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .layer-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 2px;
     }
 
     .cfg-field { margin-bottom: 12px; }
@@ -861,12 +1223,11 @@
       padding: 12px;
       border: 1.5px solid var(--border);
       border-radius: 14px;
-      font-size: 15px;
+      font-size: 14.5px;
       font-family: inherit;
       background: var(--bg-subtle);
       color: var(--text-main);
     }
-
     .cfg-input:focus,
     .cfg-select:focus {
       outline: none;
@@ -877,16 +1238,16 @@
     .cfg-btn-group {
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-top: 12px;
+      gap: 9px;
+      margin-top: 10px;
     }
 
     .cfg-btn {
       width: 100%;
-      min-height: 48px;
+      min-height: 46px;
       border-radius: 14px;
       border: none;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 800;
       cursor: pointer;
       display: flex;
@@ -899,8 +1260,17 @@
     .cfg-btn-primary { background: var(--primary); color: #ffffff; }
     .cfg-btn-secondary { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border); }
 
+    .cfg-version {
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 12px;
+      opacity: 0.8;
+    }
+
     /* =========================================================================
-       4. ESTILOS EXCLUSIVOS: CONFIRMAR ELIMINACIÓN (#deleteSheet)
+       4. CONFIRMAR ELIMINACIÓN (#deleteSheet)
        ========================================================================= */
     .del-modal-backdrop {
       position: fixed;
@@ -913,7 +1283,6 @@
       opacity: 0;
       transition: opacity 0.22s ease;
     }
-
     .del-modal-backdrop.open { display: flex; opacity: 1; }
 
     .del-modal-panel {
@@ -931,7 +1300,6 @@
       flex-direction: column;
       overscroll-behavior: contain;
     }
-
     .del-modal-backdrop.open .del-modal-panel { transform: translateY(0); }
     .del-modal-panel.dragging { transition: none !important; }
 
@@ -995,6 +1363,13 @@
     .del-modal-btn-secondary { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border); }
     .del-modal-btn-danger { background: var(--danger); color: #ffffff; }
 
+    /* Ajuste al abrir teclado virtual en Android Edge-to-Edge */
+    body.keyboard-open .poi-form-panel,
+    body.keyboard-open .cfg-panel {
+      max-height: calc(100dvh - var(--safe-top) - 8px);
+      padding-bottom: calc(var(--native-ime-bottom, 0px) + 14px);
+    }
+
     /* Popup de marcador Leaflet */
     .leaflet-popup-content-wrapper {
       background: var(--bg-card) !important;
@@ -1013,7 +1388,7 @@
       right: 6px !important;
     }
 
-    .poi-card { min-width: 245px; font-family: var(--font-sans); }
+    .poi-card { min-width: 248px; font-family: var(--font-sans); }
     .poi-card-title {
       font-size: 16px;
       font-weight: 800;
@@ -1025,17 +1400,36 @@
     .poi-specs {
       display: grid;
       grid-template-columns: auto 1fr;
-      gap: 4px 8px;
+      gap: 5px 8px;
       font-size: 12px;
       background: var(--bg-subtle);
-      padding: 8px 10px;
-      border-radius: 10px;
+      padding: 9px 10px;
+      border-radius: 12px;
       border: 1px solid var(--border);
       margin-bottom: 10px;
+      align-items: center;
     }
     .spec-label { font-weight: 700; color: var(--text-muted); }
     .spec-val { font-weight: 700; color: var(--text-main); }
-    .spec-mono { font-family: ui-monospace, monospace; font-size: 11px; }
+    .spec-val-num { font-variant-numeric: tabular-nums; }
+    .spec-val-note { font-weight: 600; line-height: 1.3; word-break: break-word; }
+    .spec-copy-gps {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: none;
+      border-radius: 7px;
+      padding: 3px 7px;
+      cursor: pointer;
+      width: fit-content;
+      max-width: 100%;
+    }
+    .spec-copy-gps:active { transform: scale(0.96); }
 
     .poi-card-btns {
       display: flex;
@@ -1066,9 +1460,9 @@
     .nav-waze { background: #0284c7; color: #ffffff !important; }
     .nav-edit { background: var(--bg-subtle); color: var(--text-main); border: 1px solid var(--border); }
     .nav-share { background: var(--primary-soft); color: var(--primary); }
-    .nav-del { background: #ffe4e6; color: var(--danger); }
+    .nav-del { background: var(--danger-soft); color: var(--danger); }
 
-    /* Toast estilo Android Snackbar */
+    /* Toast estilo Snackbar */
     .toast-box {
       position: fixed;
       bottom: calc(var(--safe-bottom) + 146px);
@@ -1088,7 +1482,7 @@
       font-weight: 700;
       text-align: center;
       box-shadow: var(--shadow-xl);
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       animation: toastAnim 2.6s ease forwards;
     }
     @keyframes toastAnim {
@@ -1098,14 +1492,38 @@
       100% { opacity: 0; transform: translateY(-6px); }
     }
 
-    /* Marcador de usuario con pulso GPS */
+    /* Marcador de usuario con pulso GPS y cono de dirección */
     .user-dot-wrap {
       position: relative;
-      width: 24px;
-      height: 24px;
+      width: 48px;
+      height: 48px;
       display: flex;
       align-items: center;
       justify-content: center;
+    }
+    .user-heading-cone {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease, transform 0.25s linear;
+    }
+    .user-heading-cone.visible { opacity: 1; }
+    .user-heading-cone::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 0;
+      height: 0;
+      margin-left: -13px;
+      border-left: 13px solid transparent;
+      border-right: 13px solid transparent;
+      border-bottom: 24px solid rgba(37, 99, 235, 0.34);
+      transform-origin: 13px 24px;
     }
     .user-dot-pulse {
       position: absolute;
@@ -1122,15 +1540,49 @@
       background: #2563eb;
       border: 3px solid #ffffff;
       border-radius: 50%;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      z-index: 2;
     }
     @keyframes gpsPulse {
       0% { transform: scale(0.8); opacity: 0.9; }
       100% { transform: scale(2.1); opacity: 0; }
     }
 
-    /* Marcador personalizado tipo Pin Nativo */
+    /* Marcador personalizado tipo Pin Nativo + Halo seleccionado */
+    .custom-pin-wrap {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pin-halo {
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      margin-left: -22px;
+      border-radius: 50%;
+      background: rgba(37, 99, 235, 0.28);
+      border: 2px solid #2563eb;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .custom-pin-wrap.selected .pin-halo {
+      opacity: 1;
+      transform: scale(1);
+    }
+    .custom-pin-wrap.selected .custom-pin {
+      transform: rotate(-45deg) scale(1.12);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.45);
+    }
     .custom-pin {
+      position: relative;
+      z-index: 2;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1140,6 +1592,7 @@
       transform: rotate(-45deg);
       border: 2.5px solid #ffffff;
       box-shadow: 0 4px 10px rgba(15, 23, 42, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
     }
     .custom-pin svg {
       transform: rotate(45deg);
@@ -1147,16 +1600,73 @@
       height: 16px;
       color: #ffffff;
     }
+
+    /* Soporte horizontal (soporte vehicular) */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .header-right-stack { gap: 4px; }
+      .circle-btn { width: 40px; height: 40px; }
+      .next-poi-hud {
+        left: calc(var(--safe-left) + 12px);
+        right: auto;
+        width: min(360px, 54vw);
+        bottom: calc(var(--safe-bottom) + 70px);
+        padding: 8px 12px;
+      }
+      .fab-secondary, .fab-add-circle { height: 48px; }
+      .fab-gps, .fab-add-circle { width: 48px; }
+      .poi-list-panel {
+        width: min(48vw, 420px);
+        height: 84dvh;
+        max-height: 84dvh;
+      }
+      .poi-form-panel, .cfg-panel {
+        max-width: 640px;
+        max-height: 92dvh;
+      }
+      .layer-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .tipo-chips-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .toast-box { bottom: calc(var(--safe-bottom) + 68px); }
+    }
   </style>
 </head>
 <body>
 
+  <!-- Splash Overlay de Arranque -->
+  <div id="appSplashOverlay" class="app-splash" aria-hidden="true">
+    <svg class="app-splash-logo" viewBox="0 0 180 243" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M90 6C43.6 6 6 43.6 6 90C6 149.4 90 237 90 237C90 237 174 149.4 174 90C174 43.6 136.4 6 90 6Z" fill="#FFFFFF"/>
+      <circle cx="90" cy="88" r="52" fill="#1D4ED8"/>
+      <path d="M74 42L52 134H128L106 42H74Z" fill="#0F172A"/>
+      <path d="M73 42L48 134" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+      <path d="M107 42L132 134" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+      <rect x="85" y="48" width="10" height="18" rx="2" fill="#F59E0B"/>
+      <rect x="84" y="76" width="12" height="22" rx="2" fill="#F59E0B"/>
+      <rect x="82.5" y="108" width="15" height="26" rx="2" fill="#F59E0B"/>
+    </svg>
+    <div class="app-splash-title">Paradas en Ruta</div>
+    <div class="app-splash-bar"></div>
+  </div>
+
+  <!-- Banner Sin Conexión -->
+  <div id="offlineBanner" class="offline-banner" role="status" aria-live="polite">
+    <span class="dot"></span>
+    <span id="offlineBannerText">Sin conexión • Modo local</span>
+  </div>
+
   <!-- Cabecera Flotante -->
   <div class="header-dock">
-    <!-- Derecha: Botones superiores + Room seleccionado + Estado de GPS + Sentido de tránsito -->
     <div class="header-right-stack">
       <div class="header-actions-row">
-        <button id="wakeLockBtn" class="circle-btn" aria-label="Mantener pantalla encendida" title="Mantener pantalla encendida">
+        <button id="fitRouteBtn" class="circle-btn m3-press" aria-label="Ver toda la ruta" title="Ver toda la ruta">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+
+        <button id="wakeLockBtn" class="circle-btn m3-press" aria-label="Mantener pantalla encendida" title="Mantener pantalla encendida">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
             <line x1="12" y1="1" x2="12" y2="3"></line>
@@ -1170,7 +1680,7 @@
           </svg>
         </button>
 
-        <button id="settingsBtn" class="circle-btn" aria-label="Configuración" title="Configuración">
+        <button id="settingsBtn" class="circle-btn m3-press" aria-label="Configuración" title="Configuración">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -1178,19 +1688,16 @@
         </button>
       </div>
 
-      <!-- Room seleccionado arriba del estado de GPS -->
-      <button type="button" id="roomChipBtn" class="status-chip room-chip-btn" title="Cambiar ruta / room">
+      <button type="button" id="roomChipBtn" class="status-chip room-chip-btn m3-press" title="Cambiar ruta / room">
         <span id="syncDot" class="dot"></span>
         <span id="syncLabel">Conectando...</span>
       </button>
 
-      <!-- Estado de GPS -->
-      <div class="status-chip">
+      <button type="button" id="gpsChipBtn" class="status-chip gps-chip-btn m3-press" title="Estado GPS (tocar para ajustes)">
         <span id="gpsDot" class="dot"></span>
         <span id="gpsLabel">GPS...</span>
-      </div>
+      </button>
 
-      <!-- Sentido de tránsito -->
       <select id="sentidoFilter" class="sentido-pill-select" aria-label="Filtrar sentido de tránsito">
         <option value="TODOS">Todos los sentidos</option>
         <option value="Norte-Sur">Norte-Sur</option>
@@ -1213,21 +1720,21 @@
       <div id="hudSub" class="hud-sub">--</div>
     </div>
     <div class="hud-actions">
-      <a id="hudWazeLink" href="#" target="_blank" rel="noopener" class="hud-nav-btn hud-waze">Waze</a>
-      <a id="hudMapsLink" href="#" class="hud-nav-btn hud-maps">Maps</a>
+      <a id="hudWazeLink" href="#" target="_blank" rel="noopener" class="hud-nav-btn hud-waze m3-press">Waze</a>
+      <a id="hudMapsLink" href="#" class="hud-nav-btn hud-maps m3-press">Maps</a>
     </div>
   </div>
 
   <!-- Controles Inferiores -->
   <div class="bottom-dock">
     <div class="bottom-left-group">
-      <button id="centerGpsBtn" class="fab-secondary fab-gps" aria-label="Centrar y seguir ubicación">
+      <button id="centerGpsBtn" class="fab-secondary fab-gps m3-press" aria-label="Centrar y seguir ubicación">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
           <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
         </svg>
       </button>
 
-      <button id="listBtn" class="fab-secondary" aria-label="Ver listado de paradas">
+      <button id="listBtn" class="fab-secondary m3-press" aria-label="Ver listado de paradas">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
           <line x1="8" y1="6" x2="21" y2="6"></line>
           <line x1="8" y1="12" x2="21" y2="12"></line>
@@ -1240,8 +1747,7 @@
       </button>
     </div>
 
-    <!-- Botón circular (+) al lado derecho de la pantalla -->
-    <button id="addGpsBtn" class="fab-add-circle" aria-label="Agregar nueva parada" title="Agregar nueva parada">
+    <button id="addGpsBtn" class="fab-add-circle m3-press" aria-label="Agregar nueva parada" title="Agregar nueva parada">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
         <line x1="12" y1="5" x2="12" y2="19"></line>
         <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -1249,7 +1755,7 @@
     </button>
   </div>
 
-  <!-- 1. Modal Exclusivo: Listado de Paradas (60% horizontal x 70% vertical) -->
+  <!-- 1. Modal: Listado de Paradas -->
   <div id="listSheet" class="poi-list-backdrop" data-modal-backdrop>
     <div class="poi-list-panel" data-modal-panel>
       <div class="poi-list-drag-zone" data-modal-drag>
@@ -1257,9 +1763,9 @@
         <div class="poi-list-header">
           <div style="display:flex; align-items:center; gap:6px; min-width:0;">
             <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Paradas en Ruta</span>
-            <span id="listSheetCount" style="font-size:13px; color:var(--text-muted); font-weight:700;"></span>
+            <span id="listSheetCount" class="tabular-nums" style="font-size:13px; color:var(--text-muted); font-weight:700;"></span>
           </div>
-          <button type="button" id="closeListBtn" class="poi-list-close-btn" aria-label="Cerrar lista">✕</button>
+          <button type="button" id="closeListBtn" class="poi-list-close-btn m3-press" aria-label="Cerrar lista">✕</button>
         </div>
       </div>
 
@@ -1275,8 +1781,11 @@
         </select>
 
         <div class="list-toolbar-subrow">
-          <input type="search" id="listSearchInput" class="list-search" placeholder="Buscar lugar o km...">
-          <button type="button" id="sortModeBtn" class="sort-toggle-btn">KM</button>
+          <div class="search-wrap">
+            <input type="search" id="listSearchInput" class="list-search" placeholder="Buscar lugar, nota o km...">
+            <button type="button" id="clearSearchBtn" class="search-clear-btn" aria-label="Limpiar búsqueda">×</button>
+          </div>
+          <button type="button" id="sortModeBtn" class="sort-toggle-btn m3-press">KM</button>
         </div>
       </div>
 
@@ -1286,7 +1795,7 @@
     </div>
   </div>
 
-  <!-- 2. Modal Exclusivo: Crear / Editar Parada -->
+  <!-- 2. Modal: Crear / Editar Parada -->
   <div id="createSheet" class="poi-form-backdrop" data-modal-backdrop>
     <div class="poi-form-panel" data-modal-panel>
       <div class="poi-form-drag-zone" data-modal-drag>
@@ -1297,57 +1806,57 @@
       <div class="poi-form-body">
         <form id="poiForm">
           <input type="hidden" id="poiEditId" value="">
+          <input type="hidden" id="poiTipo" value="Área de descanso">
+          <input type="hidden" id="poiSentido" value="Norte-Sur">
 
           <div class="poi-form-field">
             <label for="poiLugar">LUGAR *</label>
-            <input type="text" id="poiLugar" class="poi-form-input" required placeholder="Ej. Pronto Copec Pichidangui">
+            <input type="text" id="poiLugar" class="poi-form-input" required maxlength="120" placeholder="Ej. Pronto Copec Pichidangui">
+          </div>
+
+          <div class="poi-form-field">
+            <span class="field-label">CATEGORÍA *</span>
+            <div id="tipoChips" class="tipo-chips-grid" role="radiogroup" aria-label="Categoría de parada"></div>
           </div>
 
           <div class="poi-form-row">
             <div class="poi-form-field">
-              <label for="poiTipo">TIPO PARADA *</label>
-              <select id="poiTipo" class="poi-form-select">
-                <option value="Área de descanso">Área de descanso</option>
-                <option value="Estación de servicio">Estación de servicio</option>
-                <option value="Peaje">Peaje</option>
-                <option value="Restaurante / Comida">Restaurante / Comida</option>
-                <option value="Mirador / Turístico">Mirador / Turístico</option>
-                <option value="Otro">Otro</option>
-              </select>
+              <label for="poiKm">KM *</label>
+              <input type="number" id="poiKm" class="poi-form-input tabular-nums" step="any" min="0" value="0" required placeholder="195">
             </div>
 
             <div class="poi-form-field">
-              <label for="poiKm">KM *</label>
-              <input type="number" id="poiKm" class="poi-form-input" step="any" min="0" value="0" required placeholder="Ej. 195">
+              <span class="field-label">SENTIDO *</span>
+              <div id="sentidoSegmented" class="segmented-group" role="radiogroup" aria-label="Sentido de tránsito">
+                <button type="button" class="seg-btn m3-press" data-sentido="Norte-Sur">Norte-Sur</button>
+                <button type="button" class="seg-btn m3-press" data-sentido="Sur-Norte">Sur-Norte</button>
+              </div>
             </div>
-          </div>
-
-          <div class="poi-form-field">
-            <label for="poiSentido">SENTIDO *</label>
-            <select id="poiSentido" class="poi-form-select">
-              <option value="Norte-Sur">Norte-Sur</option>
-              <option value="Sur-Norte">Sur-Norte</option>
-            </select>
           </div>
 
           <div class="poi-form-field">
             <label for="poiGpsInput">GPS (Latitud, Longitud) *</label>
             <div class="poi-form-gps-row">
               <input type="text" id="poiGpsInput" class="poi-form-input poi-form-input-mono" required placeholder="-32.1332, -71.5036">
-              <button type="button" id="useMyGpsFieldBtn" class="poi-form-gps-btn">Mi GPS</button>
+              <button type="button" id="useMyGpsFieldBtn" class="poi-form-gps-btn m3-press">Mi GPS</button>
             </div>
           </div>
 
+          <div class="poi-form-field">
+            <label for="poiNotas">NOTAS / OBSERVACIONES (OPCIONAL)</label>
+            <textarea id="poiNotas" class="poi-form-textarea" rows="2" maxlength="300" placeholder="Ej. Baños limpios, buen estacionamiento, sombra, tarifa..."></textarea>
+          </div>
+
           <div class="poi-form-actions">
-            <button type="button" id="cancelCreateBtn" class="poi-form-btn poi-form-btn-secondary">Cancelar</button>
-            <button type="submit" id="savePoiSubmitBtn" class="poi-form-btn poi-form-btn-primary">Guardar Parada</button>
+            <button type="button" id="cancelCreateBtn" class="poi-form-btn poi-form-btn-secondary m3-press">Cancelar</button>
+            <button type="submit" id="savePoiSubmitBtn" class="poi-form-btn poi-form-btn-primary m3-press">Guardar Parada</button>
           </div>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- 3. Modal Exclusivo: Configuración -->
+  <!-- 3. Modal: Configuración -->
   <div id="settingsSheet" class="cfg-backdrop" data-modal-backdrop>
     <div class="cfg-panel" data-modal-panel>
       <div class="cfg-drag-zone" data-modal-drag>
@@ -1357,19 +1866,17 @@
 
       <div class="cfg-body">
         <div class="cfg-section-heading">1. Estilo de Mapa Base</div>
-        <div class="cfg-field">
-          <label for="mapLayerSelect">Seleccionar proveedor de mapa</label>
-          <select id="mapLayerSelect" class="cfg-select">
-            <option value="google_streets">Google Maps (Roads / Calles)</option>
-            <option value="google_hybrid">Google Maps (Satélite + Calles)</option>
-            <option value="google_sat">Google Maps (Satélite Puro)</option>
-            <option value="osm">OpenStreetMap (Estándar)</option>
-            <option value="esri_sat">Esri World Imagery (Satélite)</option>
-            <option value="carto_voyager">Carto Voyager (Vial Claro)</option>
-            <option value="carto_dark">Carto Dark (Modo Nocturno)</option>
-            <option value="opentopo">OpenTopoMap (Relieve / Topográfico)</option>
-          </select>
-        </div>
+        <div id="mapLayerGrid" class="layer-grid" role="radiogroup" aria-label="Seleccionar capa de mapa"></div>
+        <select id="mapLayerSelect" class="cfg-select" style="display:none;" aria-hidden="true">
+          <option value="google_streets">Google Maps Roads</option>
+          <option value="google_hybrid">Google Satélite + Calles</option>
+          <option value="google_sat">Google Satélite Puro</option>
+          <option value="osm">OpenStreetMap</option>
+          <option value="esri_sat">Esri Satélite</option>
+          <option value="carto_voyager">Carto Voyager</option>
+          <option value="carto_dark">Carto Nocturno</option>
+          <option value="opentopo">OpenTopoMap</option>
+        </select>
 
         <hr class="cfg-divider">
 
@@ -1394,25 +1901,27 @@
         </div>
 
         <div class="cfg-btn-group">
-          <button type="button" id="saveSettingsBtn" class="cfg-btn cfg-btn-primary">Guardar y Conectar</button>
-          <button type="button" id="shareInviteBtn" class="cfg-btn cfg-btn-secondary">Compartir Enlace de Invitación</button>
+          <button type="button" id="saveSettingsBtn" class="cfg-btn cfg-btn-primary m3-press">Guardar y Conectar</button>
+          <button type="button" id="shareInviteBtn" class="cfg-btn cfg-btn-secondary m3-press">Compartir Invitación a la Ruta</button>
+          <button type="button" id="locationSettingsBtn" class="cfg-btn cfg-btn-secondary m3-press" style="display:none;">Ajustes de Ubicación GPS (Android)</button>
         </div>
 
         <hr class="cfg-divider">
 
         <div class="cfg-section-heading">3. Respaldo y Archivos</div>
         <div class="cfg-btn-group">
-          <button type="button" id="exportJsonBtn" class="cfg-btn cfg-btn-secondary">Exportar respaldo (.JSON)</button>
-          <button type="button" id="exportKmlBtn" class="cfg-btn cfg-btn-secondary">Exportar para Google Earth / Maps (.KML)</button>
-          <button type="button" id="importJsonBtn" class="cfg-btn cfg-btn-secondary">Importar desde archivo (.JSON)</button>
-          <button type="button" id="closeSettingsBtn" class="cfg-btn cfg-btn-secondary" style="margin-top:6px;">Cerrar</button>
+          <button type="button" id="exportJsonBtn" class="cfg-btn cfg-btn-secondary m3-press">Exportar respaldo (.JSON)</button>
+          <button type="button" id="exportKmlBtn" class="cfg-btn cfg-btn-secondary m3-press">Exportar para Google Earth / Maps (.KML)</button>
+          <button type="button" id="importJsonBtn" class="cfg-btn cfg-btn-secondary m3-press">Importar desde archivo (.JSON)</button>
+          <button type="button" id="closeSettingsBtn" class="cfg-btn cfg-btn-secondary m3-press" style="margin-top:6px;">Cerrar</button>
         </div>
         <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+        <div id="cfgVersionText" class="cfg-version">Paradas en Ruta v10.0.0</div>
       </div>
     </div>
   </div>
 
-  <!-- 4. Modal Exclusivo: Confirmar Eliminación -->
+  <!-- 4. Modal: Confirmar Eliminación -->
   <div id="deleteSheet" class="del-modal-backdrop" data-modal-backdrop>
     <div class="del-modal-panel" data-modal-panel>
       <div class="del-modal-drag-zone" data-modal-drag>
@@ -1422,8 +1931,8 @@
       <div class="del-modal-body">
         <p id="deleteMsg" class="del-modal-text"></p>
         <div class="del-modal-actions">
-          <button type="button" id="cancelDeleteBtn" class="del-modal-btn del-modal-btn-secondary">Cancelar</button>
-          <button type="button" id="confirmDeleteBtn" class="del-modal-btn del-modal-btn-danger">Eliminar para todos</button>
+          <button type="button" id="cancelDeleteBtn" class="del-modal-btn del-modal-btn-secondary m3-press">Cancelar</button>
+          <button type="button" id="confirmDeleteBtn" class="del-modal-btn del-modal-btn-danger m3-press">Eliminar para todos</button>
         </div>
       </div>
     </div>
@@ -1439,10 +1948,32 @@
     import { getDatabase, ref, onValue, set, remove, update } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
     // =========================================================================
+    // DETECCIÓN DE ENTORNO NATIVO ANDROID (CAPACITOR)
+    // =========================================================================
+    const nativeBridge = window.AndroidNative || null;
+    const isNativeAndroid = Boolean(
+      nativeBridge ||
+      (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform())
+    );
+
+    if (nativeBridge && typeof nativeBridge.getInsetsJson === 'function') {
+      try {
+        const ins = JSON.parse(nativeBridge.getInsetsJson() || '{}');
+        const rootStyle = document.documentElement.style;
+        if (typeof ins.top === 'number') rootStyle.setProperty('--native-safe-top', `${ins.top}px`);
+        if (typeof ins.bottom === 'number') rootStyle.setProperty('--native-safe-bottom', `${ins.bottom}px`);
+        if (typeof ins.left === 'number') rootStyle.setProperty('--native-safe-left', `${ins.left}px`);
+        if (typeof ins.right === 'number') rootStyle.setProperty('--native-safe-right', `${ins.right}px`);
+        if (typeof ins.ime === 'number') rootStyle.setProperty('--native-ime-bottom', `${ins.ime}px`);
+        document.body.classList.toggle('keyboard-open', Boolean(ins.imeOpen));
+      } catch {}
+    }
+
+    // =========================================================================
     // CONFIGURACIÓN FIREBASE (mapas-90c5f)
     // =========================================================================
     const firebaseConfig = {
-      apiKey: "AIzaSyA1GUr94zaTqKfkBV6PdqeSfFSfk2BHmBU",
+      apiKey: "__FIREBASE_API_KEY__", // Inyectada en CI desde secrets.FIREBASE_API_KEY
       authDomain: "mapas-90c5f.firebaseapp.com",
       databaseURL: "https://mapas-90c5f-default-rtdb.firebaseio.com",
       projectId: "mapas-90c5f",
@@ -1455,53 +1986,61 @@
     const db = getDatabase(app);
 
     // =========================================================================
-    // CAPAS DE MAPA DISPONIBLES (Por defecto: Google Maps Roads)
+    // CAPAS DE MAPA DISPONIBLES
     // =========================================================================
     const MAP_LAYERS_CONFIG = {
       google_streets: {
-        name: 'Google Maps Roads',
+        name: 'Google Roads',
+        sub: 'Calles (Claro)',
         dark: false,
         url: 'https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}',
         options: { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps' }
       },
       google_hybrid: {
-        name: 'Google Satélite + Calles',
+        name: 'Google Híbrido',
+        sub: 'Satélite + Calles',
         dark: true,
         url: 'https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}',
         options: { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps' }
       },
       google_sat: {
-        name: 'Google Satélite Puro',
+        name: 'Google Satélite',
+        sub: 'Vista aérea pura',
         dark: true,
         url: 'https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}',
         options: { maxZoom: 20, subdomains: ['mt0', 'mt1', 'mt2', 'mt3'], attribution: '&copy; Google Maps' }
       },
       osm: {
         name: 'OpenStreetMap',
+        sub: 'Mapa estándar',
         dark: false,
         url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
         options: { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
       },
       esri_sat: {
         name: 'Esri Satélite',
+        sub: 'World Imagery',
         dark: true,
         url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
         options: { maxZoom: 19, attribution: '&copy; Esri' }
       },
       carto_voyager: {
         name: 'Carto Voyager',
+        sub: 'Vial minimalista',
         dark: false,
         url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
         options: { maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OSM &copy; CARTO' }
       },
       carto_dark: {
         name: 'Carto Nocturno',
+        sub: 'Modo oscuro',
         dark: true,
         url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
         options: { maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OSM &copy; CARTO' }
       },
       opentopo: {
         name: 'OpenTopoMap',
+        sub: 'Relieve y curvas',
         dark: false,
         url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
         options: { maxZoom: 17, attribution: '&copy; OpenTopoMap' }
@@ -1515,43 +2054,73 @@
 
     const TIPO_STYLES = {
       'Área de descanso': {
+        short: 'Descanso',
         color: '#16a34a',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3L4 14h16L12 3z"/><line x1="12" y1="14" x2="12" y2="21"/></svg>'
       },
       'Estación de servicio': {
+        short: 'Combustible',
         color: '#2563eb',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18"/><path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2"/><line x1="6" y1="7" x2="12" y2="7"/></svg>'
       },
       'Peaje': {
+        short: 'Peaje',
         color: '#dc2626',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
       },
       'Restaurante / Comida': {
+        short: 'Comida',
         color: '#ea580c',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><line x1="7" y1="2" x2="7" y2="22"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/></svg>'
       },
       'Mirador / Turístico': {
+        short: 'Mirador',
         color: '#9333ea',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
       },
       'Otro': {
+        short: 'Otro',
         color: '#64748b',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="4"/></svg>'
       }
     };
 
     // =========================================================================
-    // ESTADO Y PREFERENCIAS
+    // STORAGE SEGURO Y ESTADO
     // =========================================================================
     const LOCAL_CACHE_PREFIX = 'paradas_ruta_cache_';
     const PREFS_KEY = 'paradas_ruta_prefs_v6';
     const FALLBACK_COORDS = { lat: -33.495, lng: -70.713 };
 
+    function safeStorageGet(key, fallback = null) {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return fallback;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch {}
+    }
+
+    function readSavedPrefs() {
+      try {
+        const raw = safeStorageGet(PREFS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
-    const savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    const savedPrefs = readSavedPrefs();
 
     let roomCode = sanitizeRoomCode(urlParams.get('grupo') || savedPrefs.roomCode || 'hacia-puerto-montt');
-    let userAlias = savedPrefs.userAlias || 'Lizardo';
+    let userAlias = String(savedPrefs.userAlias || 'Lizardo').trim() || 'Lizardo';
     let activeMapKey = MAP_LAYERS_CONFIG[savedPrefs.activeMapKey] ? savedPrefs.activeMapKey : 'google_streets';
     let sortByDistance = Boolean(savedPrefs.sortByDistance);
     savePrefs();
@@ -1569,17 +2138,94 @@
     let currentPos = null;
     let currentHeading = null;
     let followGpsMode = true;
+    let gpsStateOk = false;
     let deleteTargetId = null;
     let unsubscribeRoom = null;
     let wakeLockSentinel = null;
+    let keepScreenOnActive = false;
     let activeSheetId = null;
+    let listRenderDirty = true;
+    let deviceOnline = nativeBridge && typeof nativeBridge.isOnline === 'function'
+      ? Boolean(nativeBridge.isOnline())
+      : navigator.onLine !== false;
+    let firebaseConnected = false;
+    let connectionGraceDone = false;
+
+    setTimeout(() => {
+      connectionGraceDone = true;
+      updateOfflineBanner();
+    }, 3500);
 
     // =========================================================================
-    // UTILIDADES NATIVAS (Vibración, Distancias, Formato)
+    // UTILIDADES NATIVAS (Hápticos, Enlaces externos, Portapapeles, Validación)
     // =========================================================================
     function haptic(ms = 12) {
+      if (nativeBridge && typeof nativeBridge.haptic === 'function') {
+        try {
+          nativeBridge.haptic(ms);
+          return;
+        } catch {}
+      }
       if ('vibrate' in navigator) {
         try { navigator.vibrate(ms); } catch {}
+      }
+    }
+
+    function openExternalNav(provider, lat, lng, lugar) {
+      const safeLat = Number(lat);
+      const safeLng = Number(lng);
+      const label = encodeURIComponent(String(lugar || 'Parada en Ruta'));
+      const primary = provider === 'waze'
+        ? `https://waze.com/ul?ll=${safeLat},${safeLng}&navigate=yes`
+        : `geo:${safeLat},${safeLng}?q=${safeLat},${safeLng}(${label})`;
+      const fallback = provider === 'waze'
+        ? `https://www.google.com/maps/search/?api=1&query=${safeLat},${safeLng}`
+        : `https://www.google.com/maps/search/?api=1&query=${safeLat},${safeLng}`;
+
+      if (nativeBridge && typeof nativeBridge.openExternal === 'function') {
+        try {
+          nativeBridge.openExternal(primary, fallback);
+          return true;
+        } catch {}
+      }
+      if (provider === 'waze') {
+        window.open(primary, '_blank', 'noopener');
+      } else {
+        window.location.href = primary;
+      }
+      return true;
+    }
+
+    async function copyToClipboard(text, successMsg = 'Copiado al portapapeles.') {
+      if (nativeBridge && typeof nativeBridge.copyText === 'function') {
+        try {
+          if (nativeBridge.copyText(text)) {
+            showToast(successMsg);
+            return true;
+          }
+        } catch {}
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+          return true;
+        } catch {}
+      }
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast(successMsg);
+        return true;
+      } catch {
+        showToast('No se pudo copiar.');
+        return false;
       }
     }
 
@@ -1597,13 +2243,14 @@
     }
 
     function savePrefs() {
-      localStorage.setItem(PREFS_KEY, JSON.stringify({
+      safeStorageSet(PREFS_KEY, JSON.stringify({
         roomCode, userAlias, activeMapKey, sortByDistance
       }));
     }
 
     function showToast(msg) {
       const box = document.getElementById('toastBox');
+      if (!box) return;
       const el = document.createElement('div');
       el.className = 'toast-msg';
       el.textContent = msg;
@@ -1611,22 +2258,97 @@
       box.appendChild(el);
     }
 
+    function hideSplash() {
+      const overlay = document.getElementById('appSplashOverlay');
+      if (overlay && !overlay.classList.contains('hidden')) {
+        overlay.classList.add('hidden');
+      }
+    }
+
     function generateId() {
       return 'parada_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
     }
 
     function escapeHtml(str) {
-      return String(str || '')
+      return String(str ?? '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;')
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function escapeCdata(str) {
+      return String(str ?? '').replace(/\]\]>/g, ']]]]><![CDATA[>');
+    }
+
+    function isValidCoords(lat, lng) {
+      return (
+        typeof lat === 'number' &&
+        typeof lng === 'number' &&
+        Number.isFinite(lat) &&
+        Number.isFinite(lng) &&
+        lat >= -90 && lat <= 90 &&
+        lng >= -180 && lng <= 180
+      );
+    }
+
     function parseGpsString(raw) {
       const parts = String(raw || '').split(',').map(s => Number(s.trim()));
-      if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+      if (parts.length !== 2) return null;
       const [lat, lng] = parts;
-      if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+      if (!isValidCoords(lat, lng)) return null;
       return { lat, lng };
+    }
+
+    function normalizePoi(fallbackId, raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const lugar = String(raw.lugar ?? raw.LUGAR ?? raw.nombre ?? raw.name ?? '').trim();
+      if (!lugar) return null;
+
+      let coords = null;
+      const rawLat = raw.lat ?? raw.latitud;
+      const rawLng = raw.lng ?? raw.longitud;
+      const numLat = typeof rawLat === 'number' ? rawLat : (rawLat !== undefined && rawLat !== '' ? Number(rawLat) : NaN);
+      const numLng = typeof rawLng === 'number' ? rawLng : (rawLng !== undefined && rawLng !== '' ? Number(rawLng) : NaN);
+
+      if (isValidCoords(numLat, numLng)) {
+        coords = { lat: numLat, lng: numLng };
+      } else {
+        coords = parseGpsString(raw.gps ?? raw.GPS);
+      }
+      if (!coords) return null;
+
+      const rawTipo = String(raw.tipoParada ?? raw['TIPO PARADA'] ?? raw.tipo ?? 'Otro').trim();
+      const tipoParada = TIPO_STYLES[rawTipo] ? rawTipo : 'Otro';
+      const rawSentido = String(raw.sentido ?? raw.SENTIDO ?? raw._groupSentido ?? 'Norte-Sur').trim();
+      const sentido = rawSentido.includes('Sur-Norte') ? 'Sur-Norte' : 'Norte-Sur';
+      const kmParsed = Number(raw.km ?? raw.KM ?? 0);
+      const km = Number.isFinite(kmParsed) && kmParsed >= 0 ? kmParsed : 0;
+      const notas = String(raw.notas ?? raw.NOTAS ?? raw.observaciones ?? '').trim().slice(0, 300);
+      const id = String(raw.id || fallbackId || generateId()).trim();
+      if (!id) return null;
+
+      return {
+        id,
+        lugar,
+        tipoParada,
+        km,
+        lat: coords.lat,
+        lng: coords.lng,
+        gps: `${coords.lat}, ${coords.lng}`,
+        sentido,
+        notas,
+        author: String(raw.author || userAlias || 'Usuario').trim(),
+        createdAt: String(raw.createdAt || new Date().toISOString())
+      };
+    }
+
+    function normalizePoiMap(rawMap) {
+      const result = {};
+      if (!rawMap || typeof rawMap !== 'object') return result;
+      Object.entries(rawMap).forEach(([key, val]) => {
+        const clean = normalizePoi(key, val);
+        if (clean) result[clean.id] = clean;
+      });
+      return result;
     }
 
     function calcDistanceKm(lat1, lon1, lat2, lon2) {
@@ -1659,6 +2381,21 @@
       document.getElementById('syncLabel').textContent = text;
     }
 
+    function updateOfflineBanner() {
+      const banner = document.getElementById('offlineBanner');
+      const txt = document.getElementById('offlineBannerText');
+      if (!banner || !txt) return;
+      if (!deviceOnline) {
+        txt.textContent = 'Sin conexión • Modo local';
+        banner.classList.add('visible');
+      } else if (connectionGraceDone && !firebaseConnected) {
+        txt.textContent = 'Reconectando nube...';
+        banner.classList.add('visible');
+      } else {
+        banner.classList.remove('visible');
+      }
+    }
+
     function setFollowMode(enabled) {
       followGpsMode = enabled;
       document.getElementById('centerGpsBtn').classList.toggle('following', enabled);
@@ -1678,7 +2415,8 @@
           return (
             String(p.lugar || '').toLowerCase().includes(q) ||
             String(p.km ?? '').includes(q) ||
-            String(p.tipoParada || '').toLowerCase().includes(q)
+            String(p.tipoParada || '').toLowerCase().includes(q) ||
+            String(p.notas || '').toLowerCase().includes(q)
           );
         })
         .map(p => {
@@ -1698,11 +2436,48 @@
     }
 
     // =========================================================================
-    // PANTALLA ACTIVA (Wake Lock API para uso en automóvil)
+    // CONECTIVIDAD REAL (.info/connected + ConnectivityManager)
+    // =========================================================================
+    onValue(ref(db, '.info/connected'), (snap) => {
+      firebaseConnected = Boolean(snap.val());
+      updateOfflineBanner();
+      const labelName = getRoomDisplayName(roomCode);
+      const count = Object.keys(poisMap).length;
+      if (firebaseConnected && deviceOnline) {
+        updateSyncChip('ok', `${labelName} (${count})`);
+      } else if (!deviceOnline) {
+        updateSyncChip('err', `${labelName} (${count})`);
+      }
+    });
+
+    window.addEventListener('native-network-change', (e) => {
+      deviceOnline = Boolean(e?.detail?.online);
+      updateOfflineBanner();
+    });
+    window.addEventListener('online', () => {
+      deviceOnline = true;
+      updateOfflineBanner();
+    });
+    window.addEventListener('offline', () => {
+      deviceOnline = false;
+      updateOfflineBanner();
+    });
+
+    // =========================================================================
+    // PANTALLA ACTIVA (Nativo Android FLAG_KEEP_SCREEN_ON + Respaldo Wake Lock)
     // =========================================================================
     async function toggleWakeLock() {
       haptic(15);
       const btn = document.getElementById('wakeLockBtn');
+
+      if (nativeBridge && typeof nativeBridge.setKeepScreenOn === 'function') {
+        keepScreenOnActive = !keepScreenOnActive;
+        nativeBridge.setKeepScreenOn(keepScreenOnActive);
+        btn.classList.toggle('active', keepScreenOnActive);
+        showToast(keepScreenOnActive ? 'Pantalla activa (nativo).' : 'Reposo de pantalla normal.');
+        return;
+      }
+
       if (!('wakeLock' in navigator)) {
         showToast('Tu navegador no soporta bloqueo de reposo.');
         return;
@@ -1711,15 +2486,18 @@
       if (wakeLockSentinel) {
         try { await wakeLockSentinel.release(); } catch {}
         wakeLockSentinel = null;
+        keepScreenOnActive = false;
         btn.classList.remove('active');
         showToast('Reposo de pantalla normal.');
       } else {
         try {
           wakeLockSentinel = await navigator.wakeLock.request('screen');
+          keepScreenOnActive = true;
           btn.classList.add('active');
           showToast('Pantalla activa activada.');
           wakeLockSentinel.addEventListener('release', () => {
             wakeLockSentinel = null;
+            keepScreenOnActive = false;
             btn.classList.remove('active');
           });
         } catch {
@@ -1729,7 +2507,13 @@
     }
 
     document.addEventListener('visibilitychange', async () => {
-      if (document.visibilityState === 'visible' && document.getElementById('wakeLockBtn').classList.contains('active') && !wakeLockSentinel) {
+      if (
+        document.visibilityState === 'visible' &&
+        keepScreenOnActive &&
+        !(nativeBridge && typeof nativeBridge.setKeepScreenOn === 'function') &&
+        'wakeLock' in navigator &&
+        !wakeLockSentinel
+      ) {
         try {
           wakeLockSentinel = await navigator.wakeLock.request('screen');
         } catch {}
@@ -1741,27 +2525,27 @@
     // =========================================================================
     function loadLocalCache() {
       try {
-        const cached = localStorage.getItem(LOCAL_CACHE_PREFIX + roomCode);
-        poisMap = cached ? JSON.parse(cached) : {};
+        const cached = safeStorageGet(LOCAL_CACHE_PREFIX + roomCode);
+        poisMap = cached ? normalizePoiMap(JSON.parse(cached)) : {};
       } catch {
         poisMap = {};
       }
-      refreshUI();
+      refreshUI(true);
     }
 
     function saveLocalCache() {
-      try {
-        localStorage.setItem(LOCAL_CACHE_PREFIX + roomCode, JSON.stringify(poisMap));
-      } catch {}
+      safeStorageSet(LOCAL_CACHE_PREFIX + roomCode, JSON.stringify(poisMap));
     }
 
     function connectToRoom(newRoomCode) {
       roomCode = sanitizeRoomCode(newRoomCode);
       savePrefs();
 
-      const newUrl = new URL(window.location);
-      newUrl.searchParams.set('grupo', roomCode);
-      window.history.replaceState({}, '', newUrl);
+      try {
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set('grupo', roomCode);
+        window.history.replaceState({}, '', newUrl);
+      } catch {}
 
       loadLocalCache();
 
@@ -1773,9 +2557,9 @@
       unsubscribeRoom = onValue(
         roomRef,
         (snapshot) => {
-          poisMap = snapshot.val() || {};
+          poisMap = normalizePoiMap(snapshot.val() || {});
           saveLocalCache();
-          refreshUI();
+          refreshUI(false);
           updateSyncChip('ok', `${labelName} (${Object.keys(poisMap).length})`);
         },
         (error) => {
@@ -1788,7 +2572,7 @@
     async function persistParada(parada) {
       poisMap[parada.id] = parada;
       saveLocalCache();
-      refreshUI();
+      refreshUI(true);
 
       try {
         await set(ref(db, `rooms/${roomCode}/paradas/${parada.id}`), parada);
@@ -1800,7 +2584,7 @@
     async function deleteParadaById(id) {
       delete poisMap[id];
       saveLocalCache();
-      refreshUI();
+      refreshUI(true);
 
       try {
         await remove(ref(db, `rooms/${roomCode}/paradas/${id}`));
@@ -1810,20 +2594,125 @@
     }
 
     // =========================================================================
+    // COMPONENTES VISUALES: CHIPS, SEGMENTADO, CUADRÍCULA DE MAPAS
+    // =========================================================================
+    function buildTipoChips() {
+      const wrap = document.getElementById('tipoChips');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      Object.entries(TIPO_STYLES).forEach(([tipo, meta]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip-btn m3-press';
+        btn.dataset.tipo = tipo;
+        btn.innerHTML = `
+          <span class="chip-dot" style="background:${meta.color};">${meta.svg}</span>
+          <span class="chip-text">${escapeHtml(meta.short)}</span>
+        `;
+        btn.addEventListener('click', () => {
+          haptic(10);
+          setSelectedTipo(tipo);
+        });
+        wrap.appendChild(btn);
+      });
+    }
+
+    function setSelectedTipo(tipo) {
+      const valid = TIPO_STYLES[tipo] ? tipo : 'Otro';
+      document.getElementById('poiTipo').value = valid;
+      document.querySelectorAll('#tipoChips .chip-btn').forEach(el => {
+        const active = el.dataset.tipo === valid;
+        el.classList.toggle('selected', active);
+        el.setAttribute('aria-checked', String(active));
+      });
+    }
+
+    function setSelectedSentido(sentido) {
+      const valid = sentido === 'Sur-Norte' ? 'Sur-Norte' : 'Norte-Sur';
+      document.getElementById('poiSentido').value = valid;
+      document.querySelectorAll('#sentidoSegmented .seg-btn').forEach(el => {
+        const active = el.dataset.sentido === valid;
+        el.classList.toggle('selected', active);
+        el.setAttribute('aria-checked', String(active));
+      });
+    }
+
+    function buildMapLayerGrid() {
+      const grid = document.getElementById('mapLayerGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      Object.entries(MAP_LAYERS_CONFIG).forEach(([key, cfg]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'layer-card m3-press';
+        btn.dataset.layerKey = key;
+        btn.innerHTML = `
+          <div class="layer-swatch swatch-${key}"></div>
+          <div class="layer-meta">
+            <div class="layer-name">${escapeHtml(cfg.name)}</div>
+            <div class="layer-sub">${escapeHtml(cfg.sub)}</div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          haptic(10);
+          setMapBaseLayer(key);
+          showToast(`Mapa: ${cfg.name}`);
+        });
+        grid.appendChild(btn);
+      });
+      syncMapLayerGridSelection();
+    }
+
+    function syncMapLayerGridSelection() {
+      document.querySelectorAll('#mapLayerGrid .layer-card').forEach(el => {
+        const active = el.dataset.layerKey === activeMapKey;
+        el.classList.toggle('selected', active);
+        el.setAttribute('aria-checked', String(active));
+      });
+    }
+
+    // =========================================================================
     // MAPA LEAFLET, MARCADORES NATIVOS Y HUD PRÓXIMA PARADA
     // =========================================================================
     function setMapBaseLayer(layerKey) {
-      const cfg = MAP_LAYERS_CONFIG[layerKey] || MAP_LAYERS_CONFIG.google_streets;
-      activeMapKey = layerKey;
+      const key = MAP_LAYERS_CONFIG[layerKey] ? layerKey : 'google_streets';
+      const cfg = MAP_LAYERS_CONFIG[key];
+      activeMapKey = key;
       savePrefs();
 
-      document.body.classList.toggle('dark-ui', Boolean(cfg.dark));
-      document.getElementById('themeColorMeta').setAttribute('content', cfg.dark ? '#0f172a' : '#2563eb');
+      const isDark = Boolean(cfg.dark);
+      document.body.classList.toggle('dark-ui', isDark);
+      document.getElementById('themeColorMeta').setAttribute('content', isDark ? '#0f172a' : '#2563eb');
+      if (nativeBridge && typeof nativeBridge.setSystemBarsDark === 'function') {
+        try { nativeBridge.setSystemBarsDark(isDark); } catch {}
+      }
+
+      const mapLayerSelect = document.getElementById('mapLayerSelect');
+      if (mapLayerSelect) mapLayerSelect.value = key;
+      syncMapLayerGridSelection();
 
       if (currentTileLayer) {
         map.removeLayer(currentTileLayer);
       }
       currentTileLayer = L.tileLayer(cfg.url, cfg.options).addTo(map);
+    }
+
+    function fitAllRouteMarkers() {
+      haptic(14);
+      const list = getFilteredList('');
+      if (!list.length) {
+        showToast('No hay paradas visibles para encuadrar.');
+        return;
+      }
+      setFollowMode(false);
+      const bounds = L.latLngBounds(list.map(p => [p.lat, p.lng]));
+      if (currentPos) bounds.extend([currentPos.lat, currentPos.lng]);
+      map.fitBounds(bounds, {
+        paddingTopLeft: [28, 120],
+        paddingBottomRight: [28, 110],
+        maxZoom: 15
+      });
+      showToast(`Mostrando ${list.length} paradas.`);
     }
 
     function initMap() {
@@ -1879,35 +2768,55 @@
         haptic(20);
         openCreateSheet(e.latlng.lat, e.latlng.lng);
       });
+
+      setTimeout(hideSplash, 260);
     }
 
-    function createPinIcon(tipoParada) {
+    function createPinIcon(tipoParada, selected = false) {
       const style = TIPO_STYLES[tipoParada] || TIPO_STYLES['Otro'];
+      const cls = selected ? 'custom-pin-wrap selected' : 'custom-pin-wrap';
       return L.divIcon({
         className: '',
-        html: `<div class="custom-pin" style="background:${style.color};">${style.svg}</div>`,
+        html: `<div class="${cls}"><div class="pin-halo"></div><div class="custom-pin" style="background:${style.color};">${style.svg}</div></div>`,
         iconSize: [34, 34],
         iconAnchor: [17, 34],
         popupAnchor: [0, -34]
       });
     }
 
-    function refreshUI() {
-      const searchQ = document.getElementById('listSearchInput')?.value || '';
-      const allFiltered = getFilteredList('');
-      const searchFiltered = searchQ ? getFilteredList(searchQ) : allFiltered;
+    function syncSelectedMarkerHalo() {
+      Object.entries(markerEntriesById).forEach(([id, entry]) => {
+        const el = entry.marker.getElement();
+        if (!el) return;
+        const wrap = el.querySelector('.custom-pin-wrap');
+        if (wrap) wrap.classList.toggle('selected', id === activePopupPoiId);
+      });
+    }
 
+    function refreshUI(forceList = false) {
+      const allFiltered = getFilteredList('');
       document.getElementById('listCountBadge').textContent = allFiltered.length;
       document.getElementById('sortModeBtn').textContent = sortByDistance ? 'GPS' : 'KM';
 
       renderMarkers(allFiltered);
-      renderListSheet(searchFiltered);
       updateNearestHud(allFiltered);
+
+      if (activeSheetId === 'listSheet' || forceList) {
+        const searchQ = document.getElementById('listSearchInput')?.value || '';
+        const listFiltered = searchQ ? getFilteredList(searchQ) : allFiltered;
+        renderListSheet(listFiltered);
+        listRenderDirty = false;
+      } else {
+        listRenderDirty = true;
+      }
     }
+
+    let nearestPoiCurrent = null;
 
     function updateNearestHud(list) {
       const hud = document.getElementById('nextPoiHud');
       if (!currentPos || !list.length) {
+        nearestPoiCurrent = null;
         hud.classList.remove('visible');
         return;
       }
@@ -1918,17 +2827,13 @@
           nearest = item;
         }
       }
+      nearestPoiCurrent = nearest;
 
       document.getElementById('hudDistPill').textContent = formatDistance(nearest._distKm);
       document.getElementById('hudTitle').textContent = nearest.lugar;
       document.getElementById('hudSub').textContent = `${nearest.tipoParada} • KM ${nearest.km ?? 0} • ${nearest.sentido}`;
       document.getElementById('hudWazeLink').href = `https://waze.com/ul?ll=${nearest.lat},${nearest.lng}&navigate=yes`;
       document.getElementById('hudMapsLink').href = `geo:${nearest.lat},${nearest.lng}?q=${nearest.lat},${nearest.lng}(${encodeURIComponent(nearest.lugar)})`;
-
-      document.getElementById('hudInfoTap').onclick = () => {
-        haptic(12);
-        focusPoiOnMap(nearest);
-      };
 
       hud.classList.add('visible');
     }
@@ -1940,7 +2845,8 @@
         String(p.lugar ?? ''),
         String(p.tipoParada ?? ''),
         String(p.km ?? 0),
-        String(p.sentido ?? '')
+        String(p.sentido ?? ''),
+        String(p.notas ?? '')
       ]);
     }
 
@@ -1964,6 +2870,7 @@
       const geoUrl = `geo:${p.lat},${p.lng}?q=${p.lat},${p.lng}(${encodeURIComponent(p.lugar)})`;
       const wazeUrl = `https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
       const hasDist = p._distKm != null && !Number.isNaN(p._distKm);
+      const hasNotas = Boolean(p.notas && String(p.notas).trim());
 
       const container = document.createElement('div');
       container.className = 'poi-card';
@@ -1973,26 +2880,54 @@
           <span class="spec-label">TIPO:</span>
           <span class="spec-val">${escapeHtml(p.tipoParada)}</span>
           <span class="spec-label">KM:</span>
-          <span class="spec-val">${escapeHtml(String(p.km ?? 0))}</span>
+          <span class="spec-val spec-val-num">${escapeHtml(String(p.km ?? 0))}</span>
           <span class="spec-label">SENTIDO:</span>
           <span class="spec-val">${escapeHtml(p.sentido)}</span>
           <span class="spec-label spec-dist-label" style="${hasDist ? '' : 'display:none;'}">DISTANCIA:</span>
-          <span class="spec-val spec-dist-val" style="${hasDist ? '' : 'display:none;'}">${hasDist ? escapeHtml(formatDistance(p._distKm)) : ''}</span>
+          <span class="spec-val spec-val-num spec-dist-val" style="${hasDist ? '' : 'display:none;'}">${hasDist ? escapeHtml(formatDistance(p._distKm)) : ''}</span>
+          ${hasNotas ? `<span class="spec-label">NOTAS:</span><span class="spec-val spec-val-note">${escapeHtml(p.notas)}</span>` : ''}
           <span class="spec-label">GPS:</span>
-          <span class="spec-val spec-mono">${escapeHtml(gpsString)}</span>
+          <button type="button" class="spec-copy-gps" title="Tocar para copiar coordenadas">
+            <span>${escapeHtml(gpsString)}</span>
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
         </div>
         <div class="poi-card-btns">
           <div class="poi-card-row">
-            <a href="${geoUrl}" class="nav-link nav-gmaps">Google Maps</a>
-            <a href="${wazeUrl}" target="_blank" rel="noopener" class="nav-link nav-waze">Waze</a>
+            <a href="${geoUrl}" class="nav-link nav-gmaps m3-press">Google Maps</a>
+            <a href="${wazeUrl}" target="_blank" rel="noopener" class="nav-link nav-waze m3-press">Waze</a>
           </div>
           <div class="poi-card-row">
-            <button type="button" class="nav-link nav-edit">Editar</button>
-            <button type="button" class="nav-link nav-share">Compartir</button>
+            <button type="button" class="nav-link nav-edit m3-press">Editar</button>
+            <button type="button" class="nav-link nav-share m3-press">Compartir</button>
           </div>
-          <button type="button" class="nav-link nav-del">Eliminar</button>
+          <button type="button" class="nav-link nav-del m3-press">Eliminar</button>
         </div>
       `;
+
+      container.querySelector('.spec-copy-gps').addEventListener('click', () => {
+        haptic(10);
+        copyToClipboard(gpsString, 'Coordenadas copiadas.');
+      });
+
+      container.querySelector('.nav-gmaps').addEventListener('click', (e) => {
+        if (nativeBridge) {
+          e.preventDefault();
+          haptic(10);
+          openExternalNav('maps', p.lat, p.lng, p.lugar);
+        }
+      });
+
+      container.querySelector('.nav-waze').addEventListener('click', (e) => {
+        if (nativeBridge) {
+          e.preventDefault();
+          haptic(10);
+          openExternalNav('waze', p.lat, p.lng, p.lugar);
+        }
+      });
 
       container.querySelector('.nav-edit').addEventListener('click', () => {
         haptic(12);
@@ -2003,15 +2938,21 @@
       container.querySelector('.nav-share').addEventListener('click', async () => {
         haptic(12);
         const gmapsShare = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
-        const shareText = `${p.lugar} (${p.tipoParada} - KM ${p.km} - ${p.sentido})\nGPS: ${gpsString}`;
+        const notaLine = p.notas ? `\nNotas: ${p.notas}` : '';
+        const shareText = `${p.lugar} (${p.tipoParada} - KM ${p.km} - ${p.sentido})${notaLine}\nGPS: ${gpsString}`;
+        if (nativeBridge && typeof nativeBridge.shareText === 'function') {
+          try {
+            nativeBridge.shareText(p.lugar, `${shareText}\n${gmapsShare}`);
+            return;
+          } catch {}
+        }
         if (navigator.share) {
           try {
             await navigator.share({ title: p.lugar, text: shareText, url: gmapsShare });
+            return;
           } catch {}
-        } else {
-          await navigator.clipboard.writeText(`${shareText}\n${gmapsShare}`);
-          showToast('Ubicación copiada al portapapeles.');
         }
+        await copyToClipboard(`${shareText}\n${gmapsShare}`, 'Ubicación copiada al portapapeles.');
       });
 
       container.querySelector('.nav-del').addEventListener('click', () => {
@@ -2036,7 +2977,6 @@
 
       const visibleIds = new Set(list.map(p => p.id));
 
-      // Eliminar solo marcadores que ya no corresponden al filtro actual
       for (const existingId of Object.keys(markerEntriesById)) {
         if (!visibleIds.has(existingId)) {
           const entry = markerEntriesById[existingId];
@@ -2050,7 +2990,7 @@
       }
 
       const popupOptions = {
-        maxWidth: 290,
+        maxWidth: 292,
         autoPan: true,
         autoPanPaddingTopLeft: L.point(16, 150),
         autoPanPaddingBottomRight: L.point(16, 110)
@@ -2062,15 +3002,13 @@
 
         if (existing) {
           if (existing.dataKey === dataKey) {
-            // Mantener el marcador y su popup abiertos sin recrear el DOM
             updatePopupDistance(existing.popupEl, p._distKm);
             return;
           }
 
-          // Actualizar marcador existente en sitio (sin clearLayers)
           existing.marker.setLatLng([p.lat, p.lng]);
           if (existing.tipoParada !== p.tipoParada) {
-            existing.marker.setIcon(createPinIcon(p.tipoParada));
+            existing.marker.setIcon(createPinIcon(p.tipoParada, activePopupPoiId === p.id));
           }
           const updatedContainer = buildPopupElement(p);
           if (existing.marker.getPopup()) {
@@ -2081,11 +3019,12 @@
           existing.dataKey = dataKey;
           existing.tipoParada = p.tipoParada;
           existing.popupEl = updatedContainer;
+          syncSelectedMarkerHalo();
           return;
         }
 
         const marker = L.marker([p.lat, p.lng], {
-          icon: createPinIcon(p.tipoParada)
+          icon: createPinIcon(p.tipoParada, activePopupPoiId === p.id)
         });
         const container = buildPopupElement(p);
 
@@ -2097,11 +3036,13 @@
         marker.on('popupopen', () => {
           activePopupPoiId = p.id;
           setFollowMode(false);
+          syncSelectedMarkerHalo();
         });
         marker.on('popupclose', () => {
           if (activePopupPoiId === p.id) {
             activePopupPoiId = null;
           }
+          syncSelectedMarkerHalo();
         });
 
         marker.addTo(markersLayer);
@@ -2121,9 +3062,21 @@
       container.innerHTML = '';
 
       if (list.length === 0) {
-        container.innerHTML = `<p style="font-size:13px; color:var(--text-muted); text-align:center; padding:18px 6px;">
-          Sin paradas para este filtro.
-        </p>`;
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.innerHTML = `
+          <span>No hay paradas que coincidan con el filtro actual.</span>
+          <button type="button" id="clearFiltersBtn" class="empty-clear-btn m3-press">Limpiar filtros</button>
+        `;
+        empty.querySelector('#clearFiltersBtn').addEventListener('click', () => {
+          haptic(10);
+          document.getElementById('tipoFilter').value = 'TODOS';
+          document.getElementById('sentidoFilter').value = 'TODOS';
+          document.getElementById('listSearchInput').value = '';
+          syncSearchClearButton();
+          refreshUI(true);
+        });
+        container.appendChild(empty);
         return;
       }
 
@@ -2131,6 +3084,9 @@
         const wazeUrl = `https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
         const distBadge = p._distKm != null
           ? `<span class="poi-dist-tag">${formatDistance(p._distKm)}</span>`
+          : '';
+        const noteHtml = p.notas
+          ? `<div class="poi-list-note">${escapeHtml(p.notas)}</div>`
           : '';
 
         const item = document.createElement('div');
@@ -2142,14 +3098,17 @@
               ${distBadge}
             </div>
             <div class="poi-list-bottom-row">
-              <div class="poi-list-sub">KM ${escapeHtml(String(p.km ?? 0))} • ${escapeHtml(p.tipoParada)}</div>
+              <div class="poi-list-sub-wrap">
+                <div class="poi-list-sub">KM ${escapeHtml(String(p.km ?? 0))} • ${escapeHtml(p.tipoParada)}</div>
+                ${noteHtml}
+              </div>
               <div class="poi-item-actions">
-                <a href="${wazeUrl}" target="_blank" rel="noopener" class="poi-icon-btn poi-btn-waze" title="Ir con Waze" aria-label="Navegar con Waze">
+                <a href="${wazeUrl}" target="_blank" rel="noopener" class="poi-icon-btn poi-btn-waze m3-press" title="Ir con Waze" aria-label="Navegar con Waze">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                     <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
                   </svg>
                 </a>
-                <button type="button" class="poi-icon-btn poi-btn-del" title="Eliminar" aria-label="Eliminar">✕</button>
+                <button type="button" class="poi-icon-btn poi-btn-del m3-press" title="Eliminar" aria-label="Eliminar">✕</button>
               </div>
             </div>
           </div>
@@ -2163,6 +3122,11 @@
 
         item.querySelector('.poi-btn-waze').addEventListener('click', (e) => {
           e.stopPropagation();
+          if (nativeBridge) {
+            e.preventDefault();
+            haptic(10);
+            openExternalNav('waze', p.lat, p.lng, p.lugar);
+          }
         });
 
         item.querySelector('.poi-btn-del').addEventListener('click', (e) => {
@@ -2175,11 +3139,32 @@
       });
     }
 
+    function syncSearchClearButton() {
+      const inp = document.getElementById('listSearchInput');
+      const btn = document.getElementById('clearSearchBtn');
+      if (inp && btn) btn.classList.toggle('visible', inp.value.length > 0);
+    }
+
     // =========================================================================
-    // GEOLOCALIZACIÓN ANDROID DE ALTA PRECISIÓN
+    // GEOLOCALIZACIÓN DE ALTA PRECISIÓN + CONO DE DIRECCIÓN
     // =========================================================================
+    function updateUserHeadingCone() {
+      if (!userMarker) return;
+      const el = userMarker.getElement();
+      if (!el) return;
+      const cone = el.querySelector('.user-heading-cone');
+      if (!cone) return;
+      if (typeof currentHeading === 'number' && Number.isFinite(currentHeading) && currentHeading >= 0 && currentHeading <= 360) {
+        cone.style.transform = `rotate(${currentHeading}deg)`;
+        cone.classList.add('visible');
+      } else {
+        cone.classList.remove('visible');
+      }
+    }
+
     function initGeolocation() {
       if (!('geolocation' in navigator)) {
+        gpsStateOk = false;
         updateGpsChip('err', 'Sin GPS');
         return;
       }
@@ -2189,8 +3174,10 @@
       navigator.geolocation.watchPosition(
         (pos) => {
           const { latitude, longitude, accuracy, heading } = pos.coords;
+          if (!isValidCoords(latitude, longitude)) return;
           currentPos = { lat: latitude, lng: longitude };
-          if (typeof heading === 'number' && !Number.isNaN(heading)) {
+          gpsStateOk = true;
+          if (typeof heading === 'number' && Number.isFinite(heading) && heading >= 0 && heading <= 360) {
             currentHeading = heading;
           }
 
@@ -2199,9 +3186,9 @@
           if (!userMarker) {
             const icon = L.divIcon({
               className: '',
-              html: '<div class="user-dot-wrap"><div class="user-dot-pulse"></div><div class="user-dot-core"></div></div>',
-              iconSize: [24, 24],
-              iconAnchor: [12, 12]
+              html: '<div class="user-dot-wrap"><div class="user-heading-cone"></div><div class="user-dot-pulse"></div><div class="user-dot-core"></div></div>',
+              iconSize: [48, 48],
+              iconAnchor: [24, 24]
             });
             userMarker = L.marker([latitude, longitude], { icon, interactive: false, zIndexOffset: 1000 }).addTo(map);
             userCircle = L.circle([latitude, longitude], {
@@ -2211,18 +3198,20 @@
             userMarker.setLatLng([latitude, longitude]);
             userCircle.setLatLng([latitude, longitude]).setRadius(accuracy);
           }
+          updateUserHeadingCone();
 
           if (!centeredOnce || (followGpsMode && !activePopupPoiId)) {
             map.setView([latitude, longitude], centeredOnce ? map.getZoom() : 15);
             centeredOnce = true;
           }
 
-          refreshUI();
+          refreshUI(false);
         },
         () => {
+          gpsStateOk = false;
           updateGpsChip('err', 'GPS inactivo');
           if (!centeredOnce) {
-            showToast('GPS no disponible. Mostrando ubicación base.');
+            showToast('GPS no disponible. Toca el chip GPS para ajustes.');
             centeredOnce = true;
           }
         },
@@ -2231,7 +3220,7 @@
     }
 
     // =========================================================================
-    // BOTTOM SHEETS NATIVOS (Gestos táctiles + Botón Atrás Android)
+    // BOTTOM SHEETS NATIVOS + BACK HANDLER ANDROID
     // =========================================================================
     function openSheet(id) {
       closeAllSheets(true);
@@ -2239,23 +3228,43 @@
       if (!el) return;
       el.classList.add('open');
       activeSheetId = id;
-      window.history.pushState({ sheet: id }, '');
+      if (!nativeBridge) {
+        try { window.history.pushState({ sheet: id }, ''); } catch {}
+      }
     }
 
     function closeAllSheets(fromHistory = false) {
+      let closingDelete = false;
       document.querySelectorAll('[data-modal-backdrop].open').forEach(el => {
+        if (el.id === 'deleteSheet') closingDelete = true;
         el.classList.remove('open');
         const sheet = el.querySelector('[data-modal-panel]');
         if (sheet) sheet.style.transform = '';
       });
-      if (activeSheetId && !fromHistory && window.history.state?.sheet) {
+      if (closingDelete) {
+        deleteTargetId = null;
+      }
+      if (!nativeBridge && activeSheetId && !fromHistory && window.history.state?.sheet) {
         pendingProgrammaticBack++;
         window.history.back();
       }
       activeSheetId = null;
     }
 
+    window.__handleNativeBack = () => {
+      if (activeSheetId) {
+        closeAllSheets(true);
+        return 'HANDLED';
+      }
+      if (activePopupPoiId && map) {
+        map.closePopup();
+        return 'HANDLED';
+      }
+      return 'EXIT';
+    };
+
     window.addEventListener('popstate', () => {
+      if (nativeBridge) return;
       if (pendingProgrammaticBack > 0) {
         pendingProgrammaticBack--;
         return;
@@ -2307,7 +3316,7 @@
     function detectAutoSentido() {
       const fSentido = document.getElementById('sentidoFilter').value;
       if (fSentido === 'Norte-Sur' || fSentido === 'Sur-Norte') return fSentido;
-      if (typeof currentHeading === 'number') {
+      if (typeof currentHeading === 'number' && Number.isFinite(currentHeading)) {
         return (currentHeading > 90 && currentHeading < 270) ? 'Norte-Sur' : 'Sur-Norte';
       }
       return roomCode === 'hacia-la-serena' ? 'Sur-Norte' : 'Norte-Sur';
@@ -2319,7 +3328,9 @@
       document.getElementById('createSheetTitle').textContent = 'Nueva Parada en Ruta';
       document.getElementById('savePoiSubmitBtn').textContent = 'Guardar Parada';
       document.getElementById('poiKm').value = '0';
-      document.getElementById('poiSentido').value = detectAutoSentido();
+      document.getElementById('poiNotas').value = '';
+      setSelectedTipo('Área de descanso');
+      setSelectedSentido(detectAutoSentido());
       document.getElementById('poiGpsInput').value = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
       openSheet('createSheet');
     }
@@ -2329,23 +3340,25 @@
       document.getElementById('createSheetTitle').textContent = 'Editar Parada';
       document.getElementById('savePoiSubmitBtn').textContent = 'Actualizar Parada';
       document.getElementById('poiLugar').value = parada.lugar || '';
-      document.getElementById('poiTipo').value = parada.tipoParada || 'Otro';
+      setSelectedTipo(parada.tipoParada || 'Otro');
       document.getElementById('poiKm').value = parada.km ?? 0;
-      document.getElementById('poiSentido').value = parada.sentido === 'Sur-Norte' ? 'Sur-Norte' : 'Norte-Sur';
+      setSelectedSentido(parada.sentido === 'Sur-Norte' ? 'Sur-Norte' : 'Norte-Sur');
       document.getElementById('poiGpsInput').value = `${parada.lat}, ${parada.lng}`;
+      document.getElementById('poiNotas').value = parada.notas || '';
       openSheet('createSheet');
     }
 
     function openDeleteSheet(id, lugar) {
+      openSheet('deleteSheet');
       deleteTargetId = id;
       document.getElementById('deleteMsg').textContent =
         `¿Eliminar la parada "${lugar}" de "${getRoomDisplayName(roomCode)}"? Se borrará en todos los dispositivos conectados.`;
-      openSheet('deleteSheet');
     }
 
     function openSettingsModal() {
       haptic(12);
-      mapLayerSelect.value = activeMapKey;
+      document.getElementById('mapLayerSelect').value = activeMapKey;
+      syncMapLayerGridSelection();
       document.getElementById('userAliasInput').value = userAlias;
 
       if (PRESET_ROOMS[roomCode]) {
@@ -2363,20 +3376,79 @@
     // =========================================================================
     // EVENTOS DE INTERFAZ
     // =========================================================================
-    document.getElementById('tipoFilter').addEventListener('change', () => { haptic(10); refreshUI(); });
-    document.getElementById('sentidoFilter').addEventListener('change', () => { haptic(10); refreshUI(); });
+    document.getElementById('hudInfoTap').addEventListener('click', () => {
+      if (!nearestPoiCurrent) return;
+      haptic(12);
+      focusPoiOnMap(nearestPoiCurrent);
+    });
+    document.getElementById('hudWazeLink').addEventListener('click', (e) => {
+      if (nearestPoiCurrent && nativeBridge) {
+        e.preventDefault();
+        haptic(10);
+        openExternalNav('waze', nearestPoiCurrent.lat, nearestPoiCurrent.lng, nearestPoiCurrent.lugar);
+      }
+    });
+    document.getElementById('hudMapsLink').addEventListener('click', (e) => {
+      if (nearestPoiCurrent && nativeBridge) {
+        e.preventDefault();
+        haptic(10);
+        openExternalNav('maps', nearestPoiCurrent.lat, nearestPoiCurrent.lng, nearestPoiCurrent.lugar);
+      }
+    });
+
+    document.getElementById('fitRouteBtn').addEventListener('click', fitAllRouteMarkers);
+    document.getElementById('tipoFilter').addEventListener('change', () => { haptic(10); refreshUI(false); });
+    document.getElementById('sentidoFilter').addEventListener('change', () => { haptic(10); refreshUI(false); });
     document.getElementById('wakeLockBtn').addEventListener('click', toggleWakeLock);
     document.getElementById('roomChipBtn').addEventListener('click', openSettingsModal);
 
+    document.getElementById('gpsChipBtn').addEventListener('click', () => {
+      haptic(12);
+      if (nativeBridge && typeof nativeBridge.openLocationSettings === 'function' && !gpsStateOk) {
+        nativeBridge.openLocationSettings();
+      } else if (currentPos) {
+        setFollowMode(true);
+        map.setView([currentPos.lat, currentPos.lng], 16);
+        showToast('Mapa centrado en tu GPS.');
+      } else if (nativeBridge && typeof nativeBridge.openLocationSettings === 'function') {
+        nativeBridge.openLocationSettings();
+      } else {
+        showToast('Verifica los permisos y el GPS en los ajustes del equipo.');
+      }
+    });
+
+    document.querySelectorAll('#sentidoSegmented .seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        haptic(10);
+        setSelectedSentido(btn.dataset.sentido);
+      });
+    });
+
     document.getElementById('listBtn').addEventListener('click', () => {
       haptic(12);
-      document.getElementById('listSearchInput').value = '';
-      renderListSheet(getFilteredList(''));
+      const searchInp = document.getElementById('listSearchInput');
+      if (listRenderDirty) {
+        renderListSheet(getFilteredList(searchInp.value || ''));
+        listRenderDirty = false;
+      } else {
+        renderListSheet(getFilteredList(searchInp.value || ''));
+      }
+      syncSearchClearButton();
       openSheet('listSheet');
     });
 
     document.getElementById('listSearchInput').addEventListener('input', (e) => {
+      syncSearchClearButton();
       renderListSheet(getFilteredList(e.target.value));
+    });
+
+    document.getElementById('clearSearchBtn').addEventListener('click', () => {
+      haptic(10);
+      const inp = document.getElementById('listSearchInput');
+      inp.value = '';
+      syncSearchClearButton();
+      renderListSheet(getFilteredList(''));
+      inp.focus();
     });
 
     document.getElementById('sortModeBtn').addEventListener('click', () => {
@@ -2387,7 +3459,7 @@
       }
       sortByDistance = !sortByDistance;
       savePrefs();
-      refreshUI();
+      refreshUI(true);
     });
 
     document.getElementById('closeListBtn').addEventListener('click', () => closeAllSheets());
@@ -2435,21 +3507,24 @@
       const tipoParada = document.getElementById('poiTipo').value;
       const kmRaw = document.getElementById('poiKm').value;
       const sentido = document.getElementById('poiSentido').value;
+      const notas = document.getElementById('poiNotas').value.trim().slice(0, 300);
       const coords = parseGpsString(document.getElementById('poiGpsInput').value);
 
       if (!lugar) return showToast('El campo LUGAR es obligatorio.');
       if (!coords) return showToast('Formato GPS inválido. Use: latitud, longitud');
 
       const existing = editId ? poisMap[editId] : null;
+      const kmVal = Number(kmRaw);
       const paradaObj = {
         id: editId || generateId(),
         lugar,
-        tipoParada,
-        km: kmRaw === '' ? 0 : Number(kmRaw),
+        tipoParada: TIPO_STYLES[tipoParada] ? tipoParada : 'Otro',
+        km: (kmRaw === '' || !Number.isFinite(kmVal) || kmVal < 0) ? 0 : kmVal,
         lat: coords.lat,
         lng: coords.lng,
         gps: `${coords.lat}, ${coords.lng}`,
-        sentido,
+        sentido: sentido === 'Sur-Norte' ? 'Sur-Norte' : 'Norte-Sur',
+        notas,
         author: existing?.author || userAlias,
         createdAt: existing?.createdAt || new Date().toISOString()
       };
@@ -2462,21 +3537,29 @@
     });
 
     // =========================================================================
-    // CONFIGURACIÓN UNIFICADA (Engranaje)
+    // CONFIGURACIÓN Y COMPARTIR ADAPTATIVO
     // =========================================================================
     const roomSelect = document.getElementById('roomSelect');
     const customRoomField = document.getElementById('customRoomField');
     const customRoomInput = document.getElementById('customRoomInput');
-    const mapLayerSelect = document.getElementById('mapLayerSelect');
+    const locationSettingsBtn = document.getElementById('locationSettingsBtn');
+
+    if (nativeBridge && typeof nativeBridge.openLocationSettings === 'function') {
+      locationSettingsBtn.style.display = 'flex';
+      locationSettingsBtn.addEventListener('click', () => {
+        haptic(12);
+        nativeBridge.openLocationSettings();
+      });
+    }
+
+    if (nativeBridge && typeof nativeBridge.getAppVersion === 'function') {
+      try {
+        document.getElementById('cfgVersionText').textContent = `Paradas en Ruta v${nativeBridge.getAppVersion()}`;
+      } catch {}
+    }
 
     roomSelect.addEventListener('change', () => {
       customRoomField.style.display = roomSelect.value === '__custom__' ? 'block' : 'none';
-    });
-
-    mapLayerSelect.addEventListener('change', () => {
-      haptic(10);
-      setMapBaseLayer(mapLayerSelect.value);
-      showToast(`Mapa: ${MAP_LAYERS_CONFIG[mapLayerSelect.value].name}`);
     });
 
     document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
@@ -2498,22 +3581,35 @@
 
     document.getElementById('shareInviteBtn').addEventListener('click', async () => {
       haptic(12);
+      const roomLabel = getRoomDisplayName(roomCode);
+
+      if (isNativeAndroid) {
+        const msg = `Paradas en Ruta — Únete al grupo "${roomLabel}"\nCódigo de ruta: ${roomCode}`;
+        if (nativeBridge && typeof nativeBridge.shareText === 'function') {
+          nativeBridge.shareText('Invitación Paradas en Ruta', msg);
+          return;
+        }
+        await copyToClipboard(roomCode, `Código copiado: ${roomCode}`);
+        return;
+      }
+
       const shareUrl = `${window.location.origin}${window.location.pathname}?grupo=${encodeURIComponent(roomCode)}`;
       if (navigator.share) {
         try {
           await navigator.share({
             title: 'Paradas en Ruta',
-            text: `Únete a la ruta "${getRoomDisplayName(roomCode)}":`,
+            text: `Únete a la ruta "${roomLabel}":`,
             url: shareUrl
           });
+          return;
         } catch {}
-      } else {
-        await navigator.clipboard.writeText(shareUrl);
-        showToast('Enlace copiado al portapapeles.');
       }
+      await copyToClipboard(shareUrl, 'Enlace copiado al portapapeles.');
     });
 
-    // Exportar / Importar
+    // =========================================================================
+    // EXPORTAR / IMPORTAR ADAPTATIVO (Web Share API Files + Fallback descarga/texto)
+    // =========================================================================
     function downloadFile(content, filename, mime) {
       const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
@@ -2523,38 +3619,76 @@
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+    async function exportContentAdaptive(content, filename, mime, shareTitle) {
+      try {
+        const file = new File([content], filename, { type: mime });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({ title: shareTitle, files: [file] });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+
+      if (isNativeAndroid && nativeBridge && typeof nativeBridge.shareText === 'function') {
+        try {
+          downloadFile(content, filename, mime);
+        } catch {}
+        nativeBridge.shareText(shareTitle, content);
+        showToast(`Archivo preparado: ${filename}`);
+        return;
+      }
+
+      downloadFile(content, filename, mime);
+      showToast(`Descargando ${filename}`);
+    }
+
+    document.getElementById('exportJsonBtn').addEventListener('click', async () => {
       const list = Object.values(poisMap);
       if (!list.length) return showToast('No hay paradas para exportar.');
-      downloadFile(JSON.stringify(list, null, 2), `paradas_${roomCode}.json`, 'application/json');
       closeAllSheets();
+      await exportContentAdaptive(
+        JSON.stringify(list, null, 2),
+        `paradas_${roomCode}.json`,
+        'application/json',
+        `Respaldo JSON - ${getRoomDisplayName(roomCode)}`
+      );
     });
 
-    document.getElementById('exportKmlBtn').addEventListener('click', () => {
+    document.getElementById('exportKmlBtn').addEventListener('click', async () => {
       const list = Object.values(poisMap);
       if (!list.length) return showToast('No hay paradas para exportar.');
-      const placemarks = list.map(p => `
+      const placemarks = list.map(p => {
+        const noteBlock = p.notas ? `\nNOTAS: ${p.notas}` : '';
+        return `
     <Placemark>
       <name>${escapeHtml(p.lugar)}</name>
-      <description><![CDATA[TIPO PARADA: ${p.tipoParada}
-KM: ${p.km}
-GPS: ${p.lat}, ${p.lng}
-SENTIDO: ${p.sentido}]]></description>
+      <description><![CDATA[TIPO PARADA: ${escapeCdata(p.tipoParada)}
+KM: ${escapeCdata(p.km)}
+GPS: ${escapeCdata(p.lat)}, ${escapeCdata(p.lng)}
+SENTIDO: ${escapeCdata(p.sentido)}${escapeCdata(noteBlock)}]]></description>
       <ExtendedData>
         <Data name="TIPO PARADA"><value>${escapeHtml(p.tipoParada)}</value></Data>
         <Data name="KM"><value>${escapeHtml(String(p.km))}</value></Data>
         <Data name="SENTIDO"><value>${escapeHtml(p.sentido)}</value></Data>
+        <Data name="NOTAS"><value>${escapeHtml(p.notas || '')}</value></Data>
       </ExtendedData>
       <Point><coordinates>${p.lng},${p.lat},0</coordinates></Point>
-    </Placemark>`).join('');
+    </Placemark>`;
+      }).join('');
 
       const kml = `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${escapeHtml(getRoomDisplayName(roomCode))}</name>${placemarks}</Document></kml>`;
-      downloadFile(kml, `paradas_${roomCode}.kml`, 'application/vnd.google-earth.kml+xml');
       closeAllSheets();
+      await exportContentAdaptive(
+        kml,
+        `paradas_${roomCode}.kml`,
+        'application/vnd.google-earth.kml+xml',
+        `Ruta KML - ${getRoomDisplayName(roomCode)}`
+      );
     });
 
     document.getElementById('importJsonBtn').addEventListener('click', () => {
@@ -2579,45 +3713,22 @@ SENTIDO: ${p.sentido}]]></description>
               }
             });
           } else {
-            throw new Error();
+            throw new Error('Formato inválido');
           }
 
           const updates = {};
           let count = 0;
 
           arr.forEach(item => {
-            const lugar = item.lugar || item.LUGAR || item.nombre || item.name;
-            const latVal = item.lat ?? item.latitud;
-            const lngVal = item.lng ?? item.longitud;
-            const parsedCoords = (typeof latVal === 'number' && typeof lngVal === 'number')
-              ? { lat: latVal, lng: lngVal }
-              : parseGpsString(item.gps || item.GPS);
-
-            if (lugar && parsedCoords) {
-              const id = item.id || generateId();
-              const rawSentido = String(item.sentido || item.SENTIDO || item._groupSentido || 'Norte-Sur').trim();
-              const sentidoValid = rawSentido.includes('Sur-Norte') ? 'Sur-Norte' : 'Norte-Sur';
-
-              const obj = {
-                id,
-                lugar: String(lugar).trim(),
-                tipoParada: item.tipoParada || item['TIPO PARADA'] || item.tipo || 'Otro',
-                km: Number(item.km ?? item.KM ?? 0) || 0,
-                lat: parsedCoords.lat,
-                lng: parsedCoords.lng,
-                gps: `${parsedCoords.lat}, ${parsedCoords.lng}`,
-                sentido: sentidoValid,
-                author: item.author || userAlias,
-                createdAt: item.createdAt || new Date().toISOString()
-              };
-              poisMap[id] = obj;
-              updates[`rooms/${roomCode}/paradas/${id}`] = obj;
-              count++;
-            }
+            const obj = normalizePoi(item?.id, item);
+            if (!obj) return;
+            poisMap[obj.id] = obj;
+            updates[`rooms/${roomCode}/paradas/${obj.id}`] = obj;
+            count++;
           });
 
           saveLocalCache();
-          refreshUI();
+          refreshUI(true);
           if (count > 0) {
             await update(ref(db), updates);
           }
@@ -2637,22 +3748,34 @@ SENTIDO: ${p.sentido}]]></description>
     document.getElementById('cancelDeleteBtn').addEventListener('click', () => closeAllSheets());
     document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
       haptic(25);
-      if (deleteTargetId) {
-        if (activePopupPoiId === deleteTargetId) activePopupPoiId = null;
-        await deleteParadaById(deleteTargetId);
+      const targetId = deleteTargetId;
+      closeAllSheets();
+      if (targetId) {
+        if (activePopupPoiId === targetId) activePopupPoiId = null;
+        await deleteParadaById(targetId);
         map.closePopup();
         showToast('Parada eliminada.');
       }
-      closeAllSheets();
     });
 
+    // Service Worker: activo en PWA web, desactivado y desregistrado dentro del APK nativo
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      if (isNativeAndroid) {
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => regs.forEach(r => r.unregister().catch(() => {})))
+          .catch(() => {});
+      } else {
+        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+      }
     }
 
+    // Arranque
+    buildTipoChips();
+    buildMapLayerGrid();
     initMap();
     initGeolocation();
     connectToRoom(roomCode);
+    setTimeout(hideSplash, 700);
   </script>
 </body>
 </html>
