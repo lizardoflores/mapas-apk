@@ -1,4 +1,4 @@
-name: Build Android APK (v12)
+name: Build Android APK (v13)
 
 on:
   push:
@@ -96,6 +96,6 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: paradas-en-ruta-v12-debug-apk
+          name: paradas-en-ruta-v13-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
