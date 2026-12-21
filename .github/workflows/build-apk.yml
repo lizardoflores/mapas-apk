@@ -99,3 +99,5 @@ jobs:
           name: paradas-en-ruta-v13-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
