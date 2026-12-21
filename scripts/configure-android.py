@@ -125,9 +125,9 @@ def patch_app_version():
     with open(PACKAGE_JSON_PATH, "r", encoding="utf-8") as f:
         pkg = json.load(f)
 
-    version_name = str(pkg.get("version", "12.0.0")).strip()
+    version_name = str(pkg.get("version", "13.0.0")).strip()
     major_match = re.match(r"^(\d+)", version_name)
-    version_code = int(major_match.group(1)) if major_match else 12
+    version_code = int(major_match.group(1)) if major_match else 13
 
     gradle_path = next((p for p in GRADLE_CANDIDATES if os.path.exists(p)), None)
     if gradle_path is None:
