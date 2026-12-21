@@ -1,0 +1,13 @@
+{
+  "name": "paradas-en-ruta",
+  "version": "10.0.0",
+  "private": true,
+  "description": "Proyecto Capacitor Android nativo para Paradas en Ruta v10 (sin Android Auto)",
+  "scripts": {
+    "validate": "python3 scripts/validate-project.py",
+    "cap:configure": "python3 scripts/configure-android.py",
+    "cap:sync": "npx cap sync android",
+    "cap:open": "npx cap open android",
+    "inject:key": "python3 scripts/inject-firebase-key.py"
+  }
+}
