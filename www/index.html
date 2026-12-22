@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta id="themeColorMeta" name="theme-color" content="#2563eb">
+  <meta id="themeColorMeta" name="theme-color" content="#15803d">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,17 +18,20 @@
   <style>
     :root {
       --bg-card: #ffffff;
-      --bg-card-glass: rgba(255, 255, 255, 0.94);
-      --bg-subtle: #f1f5f9;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --primary-soft: #eff6ff;
+      --bg-card-glass: rgba(255, 255, 255, 0.95);
+      --bg-subtle: #f0fdf4;
+      --text-main: #06281c;
+      --text-muted: #476656;
+      --primary: #15803d;
+      --primary-dark: #166534;
+      --primary-soft: #ecfdf5;
+      --accent: #d97706;
+      --accent-dark: #b45309;
+      --accent-soft: #fef3c7;
       --danger: #e11d48;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --border: #e2e8f0;
+      --success: #059669;
+      --warning: #d97706;
+      --border: #cce5d5;
       --shadow-xl: 0 14px 32px -6px rgba(15, 23, 42, 0.28);
       --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.14);
       --safe-top: env(safe-area-inset-top, 10px);
@@ -37,15 +40,18 @@
     }
 
     body.dark-ui {
-      --bg-card: #1e293b;
-      --bg-card-glass: rgba(30, 41, 59, 0.94);
-      --bg-subtle: #0f172a;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-dark: #2563eb;
-      --primary-soft: rgba(59, 130, 246, 0.18);
-      --border: #334155;
+      --bg-card: #11241b;
+      --bg-card-glass: rgba(17, 36, 27, 0.95);
+      --bg-subtle: #08150f;
+      --text-main: #f0fdf4;
+      --text-muted: #8fb8a0;
+      --primary: #22c55e;
+      --primary-dark: #16a34a;
+      --primary-soft: rgba(34, 197, 94, 0.18);
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --accent-soft: rgba(245, 158, 11, 0.18);
+      --border: #1f3f30;
     }
 
     * {
@@ -339,7 +345,7 @@
       background: var(--primary);
       color: #ffffff;
       border: none;
-      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.45);
+      box-shadow: 0 8px 22px rgba(21, 128, 61, 0.45);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -363,7 +369,7 @@
       margin-top: -28px;
       border-radius: 50%;
       border: 3px solid var(--primary);
-      background: rgba(37, 99, 235, 0.18);
+      background: rgba(21, 128, 61, 0.18);
       pointer-events: none;
       z-index: 1500;
       animation: pulseRing 0.55s ease-out forwards;
@@ -1112,14 +1118,14 @@
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: rgba(37, 99, 235, 0.35);
+      background: rgba(21, 128, 61, 0.35);
       animation: gpsPulse 2s infinite;
     }
     .user-dot-core {
       position: relative;
       width: 15px;
       height: 15px;
-      background: #2563eb;
+      background: #15803d;
       border: 3px solid #ffffff;
       border-radius: 50%;
       box-shadow: 0 2px 6px rgba(0,0,0,0.35);
@@ -1147,9 +1153,218 @@
       height: 16px;
       color: #ffffff;
     }
+
+    /* =====================================================================
+       v14: PANTALLA DE INICIO (SPLASH) Y CONFIGURACIÓN INICIAL (ONBOARDING)
+       ===================================================================== */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: linear-gradient(160deg, #064e3b 0%, #15803d 55%, #166534 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 32px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    #splashScreen.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-icon-wrap {
+      width: 132px;
+      height: 132px;
+      border-radius: 30px;
+      overflow: hidden;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35), 0 0 0 4px rgba(245, 158, 11, 0.55);
+      animation: splashPulse 1.4s ease-out both;
+      background: #14532d;
+    }
+
+    .splash-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+
+    .splash-title {
+      font-size: 2.15rem;
+      font-weight: 800;
+      color: #ffffff;
+      text-align: center;
+      letter-spacing: -0.02em;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      animation: splashFadeUp 0.8s ease-out 0.15s both;
+    }
+
+    .splash-accent-bar {
+      width: 68px;
+      height: 5px;
+      border-radius: 99px;
+      background: #f59e0b;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.5);
+      animation: splashFadeUp 0.8s ease-out 0.25s both;
+    }
+
+    @keyframes splashPulse {
+      0% { transform: scale(0.8); opacity: 0; }
+      60% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes splashFadeUp {
+      0% { transform: translateY(14px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    #onboardingScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: linear-gradient(180deg, #064e3b 0%, #0f3d28 100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #onboardingScreen.open {
+      display: flex;
+    }
+
+    .onboarding-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 22px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .onboarding-header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .onboarding-header img {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      box-shadow: 0 6px 18px rgba(21, 128, 61, 0.28);
+    }
+
+    .onboarding-header h2 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    body.dark-ui .onboarding-header h2 {
+      color: var(--primary);
+    }
+
+    .onboarding-header p {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .alias-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .alias-option {
+      appearance: none;
+      border: 2px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border-radius: 14px;
+      padding: 14px 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .alias-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.24);
+    }
+
+    body.dark-ui .alias-option.selected {
+      color: #fde68a;
+    }
+
+    .onboarding-submit {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(21, 128, 61, 0.35);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .onboarding-submit:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
   </style>
 </head>
 <body>
+  <!-- v14: Pantalla de inicio (Splash) -->
+  <div id="splashScreen" aria-label="Cargando Paradas en Ruta">
+    <div class="splash-icon-wrap">
+      <img src="./icons/icon-512.png" alt="Paradas en Ruta">
+    </div>
+    <div class="splash-title">Paradas en Ruta</div>
+    <div class="splash-accent-bar"></div>
+  </div>
+
+  <!-- v14: Configuración inicial (primer inicio) -->
+  <div id="onboardingScreen" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="onboarding-card">
+      <div class="onboarding-header">
+        <img src="./icons/icon-192.png" alt="Paradas en Ruta">
+        <h2 id="onboardingTitle">Configuración inicial</h2>
+        <p>Selecciona tu nombre / alias para identificar las paradas que agregues en la ruta.</p>
+      </div>
+      <div class="alias-grid" id="onboardingAliasGrid">
+        <button type="button" class="alias-option" data-alias="Lizardo">Lizardo</button>
+        <button type="button" class="alias-option" data-alias="Caroli">Caroli</button>
+        <button type="button" class="alias-option" data-alias="Joaquín">Joaquín</button>
+        <button type="button" class="alias-option" data-alias="Alonso">Alonso</button>
+      </div>
+      <button type="button" id="onboardingConfirmBtn" class="onboarding-submit" disabled>Continuar</button>
+    </div>
+  </div>
+
 
   <!-- Cabecera Flotante -->
   <div class="header-dock">
@@ -1390,7 +1605,12 @@
 
         <div class="cfg-field">
           <label for="userAliasInput">Tu Nombre / Alias</label>
-          <input type="text" id="userAliasInput" class="cfg-input" placeholder="Ej. Lizardo">
+          <select id="userAliasInput" class="cfg-select">
+            <option value="Lizardo">Lizardo</option>
+            <option value="Caroli">Caroli</option>
+            <option value="Joaquín">Joaquín</option>
+            <option value="Alonso">Alonso</option>
+          </select>
         </div>
 
         <div class="cfg-btn-group">
@@ -1519,7 +1739,7 @@
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3L4 14h16L12 3z"/><line x1="12" y1="14" x2="12" y2="21"/></svg>'
       },
       'Estación de servicio': {
-        color: '#2563eb',
+        color: '#15803d',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18"/><path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2"/><line x1="6" y1="7" x2="12" y2="7"/></svg>'
       },
       'Peaje': {
@@ -1545,13 +1765,15 @@
     // =========================================================================
     const LOCAL_CACHE_PREFIX = 'paradas_ruta_cache_';
     const PREFS_KEY = 'paradas_ruta_prefs_v6';
+    const ONBOARDING_KEY = 'paradas_ruta_onboarding_done_v14';
+    const ALIAS_LIST = ['Lizardo', 'Caroli', 'Joaquín', 'Alonso'];
     const FALLBACK_COORDS = { lat: -33.495, lng: -70.713 };
 
     const urlParams = new URLSearchParams(window.location.search);
     const savedPrefs = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
 
     let roomCode = sanitizeRoomCode(urlParams.get('grupo') || savedPrefs.roomCode || 'hacia-puerto-montt');
-    let userAlias = savedPrefs.userAlias || 'Lizardo';
+    let userAlias = ALIAS_LIST.includes(savedPrefs.userAlias) ? savedPrefs.userAlias : 'Lizardo';
     let activeMapKey = MAP_LAYERS_CONFIG[savedPrefs.activeMapKey] ? savedPrefs.activeMapKey : 'google_streets';
     let sortByDistance = Boolean(savedPrefs.sortByDistance);
 
@@ -1815,7 +2037,7 @@
       savePrefs();
 
       document.body.classList.toggle('dark-ui', Boolean(cfg.dark));
-      document.getElementById('themeColorMeta').setAttribute('content', cfg.dark ? '#0f172a' : '#2563eb');
+      document.getElementById('themeColorMeta').setAttribute('content', cfg.dark ? '#0f172a' : '#15803d');
 
       if (currentTileLayer) {
         map.removeLayer(currentTileLayer);
@@ -2211,7 +2433,7 @@
             });
             userMarker = L.marker([latitude, longitude], { icon, interactive: false, zIndexOffset: 1000 }).addTo(map);
             userCircle = L.circle([latitude, longitude], {
-              radius: accuracy, color: '#2563eb', fillOpacity: 0.08, weight: 1, interactive: false
+              radius: accuracy, color: '#15803d', fillOpacity: 0.08, weight: 1, interactive: false
             }).addTo(map);
           } else {
             userMarker.setLatLng([latitude, longitude]);
@@ -2352,7 +2574,7 @@
     function openSettingsModal() {
       haptic(12);
       mapLayerSelect.value = activeMapKey;
-      document.getElementById('userAliasInput').value = userAlias;
+      document.getElementById('userAliasInput').value = ALIAS_LIST.includes(userAlias) ? userAlias : 'Lizardo';
 
       if (PRESET_ROOMS[roomCode]) {
         roomSelect.value = roomCode;
@@ -2656,9 +2878,49 @@ SENTIDO: ${safeCdata(p.sentido)}]]></description>
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
+    // v14: Pantalla de inicio (Splash) y configuración inicial de primer uso
+    function runStartupScreens() {
+      const splash = document.getElementById('splashScreen');
+      const onboarding = document.getElementById('onboardingScreen');
+      const confirmBtn = document.getElementById('onboardingConfirmBtn');
+      const optionBtns = Array.from(document.querySelectorAll('#onboardingAliasGrid .alias-option'));
+      const onboardingDone = localStorage.getItem(ONBOARDING_KEY) === '1';
+
+      setTimeout(() => {
+        if (splash) splash.classList.add('hidden');
+        if (!onboardingDone && onboarding) {
+          onboarding.classList.add('open');
+        }
+      }, 1500);
+
+      let selectedOnboardingAlias = '';
+      optionBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          haptic(10);
+          optionBtns.forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedOnboardingAlias = btn.dataset.alias;
+          confirmBtn.disabled = !ALIAS_LIST.includes(selectedOnboardingAlias);
+        });
+      });
+
+      if (confirmBtn) {
+        confirmBtn.addEventListener('click', () => {
+          if (!ALIAS_LIST.includes(selectedOnboardingAlias)) return;
+          haptic(18);
+          userAlias = selectedOnboardingAlias;
+          localStorage.setItem(ONBOARDING_KEY, '1');
+          savePrefs();
+          onboarding.classList.remove('open');
+          showToast(`Bienvenido, ${userAlias}`);
+        });
+      }
+    }
+
     initMap();
     initGeolocation();
     connectToRoom(roomCode);
+    runStartupScreens();
   </script>
 </body>
 </html>

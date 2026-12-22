@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paradas-ruta-android-v13';
+const CACHE_NAME = 'paradas-ruta-android-v14';
 const ASSETS = [
   './',
   './index.html',

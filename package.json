@@ -1,8 +1,8 @@
 {
   "name": "paradas-en-ruta",
-  "version": "13.0.0",
+  "version": "14.0.0",
   "private": true,
-  "description": "Proyecto Capacitor Android para Paradas en Ruta v13 (sin Android Auto)",
+  "description": "Proyecto Capacitor Android para Paradas en Ruta v14 (splash, onboarding, alias fijos, paleta verde/ámbar)",
   "scripts": {
     "cap:configure": "python3 scripts/configure-android.py",
     "cap:sync": "npx cap sync android"
