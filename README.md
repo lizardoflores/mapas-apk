@@ -1,27 +1,84 @@
-# Paradas en Ruta v14 — Proyecto Capacitor Android (sin Android Auto)
+# Ruta5-NS (v1)
 
-## Cambios aplicados en v14
-- **Sin Android Auto:** se excluye `android-auto/`, `ParadasCarAppService`, `ParadasSync`, `androidx.car.app:app` y permisos de plantillas automotrices.
-- **Gestión segura de Firebase:** la clave `apiKey` fue eliminada de `www/index.html` y reemplazada por `__FIREBASE_API_KEY__`. El workflow de GitHub Actions inyecta `secrets.FIREBASE_API_KEY` únicamente en `android/app/src/main/assets/public/index.html` durante la compilación y valida que no queden claves literales en el repositorio.
-- **Eliminación de código y archivos redundantes:**
-  - Eliminada la llamada redundante a `savePrefs()` en el arranque de `www/index.html` (ya ejecutada por `setMapBaseLayer()` y `connectToRoom()`).
-  - Unificado el almacenamiento de marcadores eliminando el diccionario duplicado `leafletMarkersById` (se usa `markerEntriesById` como fuente única).
-  - Eliminado el doble filtrado y doble cálculo de distancias en `refreshUI()` mediante `matchesSearchQuery()`.
-  - Añadido escape seguro de `]]>` en la exportación KML (`safeCdata()`).
-  - Eliminados scripts auxiliares redundantes (`inject-firebase-key.py` y `validate-project.py`), integrando la validación e inyección directamente en `.github/workflows/build-apk.yml`.
-  - Excluidos `assets/icon-1024.png` (no referenciado por la compilación ni el manifest), `manifest.json` duplicado con SVG y documentación obsoleta.
-- **Correcciones conservadas:** reconciliación incremental de marcadores y popups (sin cierre involuntario al actualizar GPS/Firebase), `pendingProgrammaticBack` para evitar cierres por `popstate`, filtro de pulsación larga sobre marcadores/popups/controles e íconos PNG adaptativos y heredados.
-- **Versionado centralizado:** `package.json` fijado en `13.0.0`, `scripts/configure-android.py` sincroniza automáticamente `versionCode 13` y `versionName "13.0.0"` en `android/app/build.gradle(.kts)`, y `www/sw.js` actualiza `CACHE_NAME` a `paradas-ruta-android-v14`.
+Aplicación Android 100% nativa en **Kotlin + Jetpack Compose (Material 3)** para la gestión y visualización de Puntos de Interés (POIs) de la **Ruta 5 de Chile**, conectada en tiempo real a Firebase Realtime Database y basada en mapas **OpenStreetMap (`osmdroid`)**.
 
-## Despliegue en un nuevo repositorio de GitHub
-1. Descomprima el contenido de este ZIP en la raíz del nuevo repositorio (incluyendo `.github/` y `.gitignore`).
-2. En GitHub, acceda a **Settings → Secrets and variables → Actions → New repository secret** y cree el secret con nombre exacto `FIREBASE_API_KEY` y el valor de su API key de Firebase (los secrets no se heredan automáticamente entre repositorios).
-3. Ejecute `git push` a la rama `main` (o lance el workflow manualmente desde la pestaña **Actions → Build Android APK (v14)**).
-4. Descargue el artefacto `paradas-en-ruta-v14-debug-apk` y extraiga `app-debug.apk`.
+## Stack Tecnológico
+- **Lenguaje:** Kotlin 2.0.21
+- **UI:** Jetpack Compose + Material 3 (esquema de colores claros por defecto)
+- **Arquitectura:** MVVM + StateFlow + Corrutinas
+- **Mapas:** OpenStreetMap nativo vía `osmdroid` con 5 capas seleccionables:
+  1. OSM Estándar
+  2. Carto Claro (Voyager)
+  3. Carto Minimalista (Positron)
+  4. OpenTopoMap (Relieve)
+  5. Satélite (Esri World Imagery)
+- **Base de datos remota:** Firebase Realtime Database (`mapas-90c5f`) con persistencia offline activada
+- **Preferencias y caché local:** Jetpack DataStore
+- **Ubicación:** `FusedLocationProviderClient` con respaldo en `LocationManager` y coordenadas de fallback `-33.495, -70.713`
+- **Importación/Exportación:** Storage Access Framework (SAF) para archivos `.json` y `.kml`
+- **CI/CD:** GitHub Actions con compilación y publicación automática del APK en Releases
 
-## Novedades en v14
-- **Pantalla de inicio (Splash Screen):** Muestra el ícono de la aplicación centrado y el título **Paradas en Ruta** en grande al abrir la app.
-- **Configuración inicial (Onboarding):** Se ejecuta únicamente en el primer inicio luego de instalar la app, solicitando elegir el Alias desde la lista (`Lizardo`, `Caroli`, `Joaquín`, `Alonso`).
-- **Lista de Alias en Configuración:** Selector desplegable con los mismos cuatro alias disponibles.
-- **Nueva paleta de colores:** Tonos verde bosque/esmeralda (`#15803d`, `#166534`, `#22c55e`) combinados con contraste ámbar/dorado vial (`#d97706`, `#f59e0b`).
-- **Íconos actualizados:** Íconos web y adaptativos Android recoloreados a la nueva paleta verde.
+## Estructura del Proyecto
+```text
+Ruta5-NS/
+├── .github/workflows/build-apk.yml
+├── app/
+│   ├── build.gradle.kts
+│   ├── proguard-rules.pro
+│   └── src/main/
+│       ├── AndroidManifest.xml
+│       ├── java/com/lizardo/ruta5pois/
+│       └── res/
+├── gradle/
+│   ├── libs.versions.toml
+│   └── wrapper/gradle-wrapper.properties
+├── build.gradle.kts
+├── gradle.properties
+├── settings.gradle.kts
+└── .gitignore
+```
+
+## Funcionalidades
+1. **Mapa interactivo nativo** con marcadores diferenciados por `tipoParada`, selector de 5 capas y botón de centrado GPS.
+2. **Filtros** por sala (individual o combinada), sentido (`Norte-Sur`, `Sur-Norte`, `Todos`), categoría y búsqueda por texto.
+3. **Lista redimensionable** (colapsada, media, ampliada) sincronizada con el mapa; al tocar un elemento hace zoom máximo sobre sus coordenadas.
+4. **Menú de configuración** (engranaje) para alias de usuario, creación de nuevos POIs, importación `.json` multi-sala y exportación a `.json` y `.kml`.
+5. **Editor nativo de POIs** (crear, editar, mover de sala y eliminar) con sincronización en tiempo real en Firebase.
+
+## Configuración de Firebase y GitHub Actions
+
+### Secrets del repositorio
+En **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Obligatorio | Descripción |
+| :--- | :--- | :--- |
+| `FIREBASE_API_KEY` | Sí (si no usas `google-services.json`) | API Key del proyecto `mapas-90c5f`. |
+| `GOOGLE_SERVICES_JSON` | Opcional | Contenido de `app/google-services.json` codificado en Base64. |
+
+### Desarrollo local
+Crear `local.properties` en la raíz del proyecto:
+```properties
+sdk.dir=/ruta/a/tu/Android/Sdk
+FIREBASE_API_KEY=TU_API_KEY
+FIREBASE_PROJECT_ID=mapas-90c5f
+FIREBASE_DATABASE_URL=https://mapas-90c5f-default-rtdb.firebaseio.com
+```
+
+### Gradle Wrapper
+Si el repositorio aún no contiene `gradlew`, `gradlew.bat` ni `gradle/wrapper/gradle-wrapper.jar`, genéralos una sola vez antes del primer push ejecutando en la raíz del proyecto:
+```bash
+gradle wrapper --gradle-version 8.10.2
+```
+o abriendo la carpeta en Android Studio y ejecutando **Sync Project with Gradle Files**.
+
+## Publicación en GitHub
+```bash
+git init
+git add .
+git commit -m "Migracion nativa Ruta5-NS v1"
+git branch -M main
+git remote add origin https://github.com/<usuario>/Ruta5-NS.git
+git push -u origin main
+```
+
+Cada push a `main` o `master` compilará y publicará automáticamente `Ruta5-NS-v1.apk` en la pestaña **Releases** (`v1.<run_number>`).

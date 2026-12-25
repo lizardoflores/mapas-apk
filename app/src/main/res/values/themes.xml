@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Ruta5POIs" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
