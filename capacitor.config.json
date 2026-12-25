@@ -1,8 +1,0 @@
-{
-  "appId": "cl.paradas.ruta",
-  "appName": "Paradas en Ruta",
-  "webDir": "www",
-  "server": {
-    "androidScheme": "https"
-  }
-}
