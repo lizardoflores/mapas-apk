@@ -1,0 +1,124 @@
+name: Build Android APK (Ruta5-NS v16)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Verify no hardcoded Firebase API key in repo
+        run: |
+          node -e '
+            const fs = require("fs");
+            const files = ["www/index.html", "www/js/app.js"];
+            for (const p of files) {
+              const content = fs.readFileSync(p, "utf8");
+              if (/AIza[0-9A-Za-z_-]{10,}/.test(content)) {
+                console.error("ERROR: Se detecto una API key literal en " + p);
+                process.exit(1);
+              }
+            }
+            const appJs = fs.readFileSync("www/js/app.js", "utf8");
+            if (!appJs.includes("__FIREBASE_API_KEY__")) {
+              console.error("ERROR: Falta el marcador __FIREBASE_API_KEY__ en www/js/app.js");
+              process.exit(1);
+            }
+            console.log("OK: repositorio limpio con marcador __FIREBASE_API_KEY__ en www/js/app.js.");
+          '
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
+
+      - name: Generate Android project
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+
+      - name: Sync web assets with Android
+        run: npx cap sync android
+
+      - name: Inject and verify Firebase API key
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const key = (process.env.FIREBASE_API_KEY || "").trim();
+            if (!key) {
+              console.error("ERROR: Secret FIREBASE_API_KEY vacio o no definido en Settings -> Secrets and variables -> Actions.");
+              process.exit(1);
+            }
+            const target = "android/app/src/main/assets/public/js/app.js";
+            const placeholder = "__FIREBASE_API_KEY__";
+            if (!fs.existsSync(target)) {
+              console.error("ERROR: No existe " + target);
+              process.exit(1);
+            }
+            const content = fs.readFileSync(target, "utf8");
+            if (!content.includes(placeholder)) {
+              console.error("ERROR: No se encontro el marcador " + placeholder + " en " + target);
+              process.exit(1);
+            }
+            const updated = content.replaceAll(placeholder, () => key);
+            if (updated.includes(placeholder)) {
+              console.error("ERROR: Quedaron marcadores sin reemplazar.");
+              process.exit(1);
+            }
+            fs.writeFileSync(target, updated, "utf8");
+            console.log("OK: FIREBASE_API_KEY inyectada correctamente en " + target);
+          '
+
+      - name: Apply manifest permissions, queries, version and app icons
+        run: python3 scripts/configure-android.py
+
+      - name: Build Debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Prepare APK for Release
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Ruta5-NS-v16.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v5
+        with:
+          name: Ruta5-NS-v16-debug-apk
+          path: Ruta5-NS-v16.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v16-build-${{ github.run_number }}
+          name: Ruta5-NS v16 (Build #${{ github.run_number }})
+          body: |
+            Build automático generado desde `${{ github.sha }}`.
+            Descarga el archivo **Ruta5-NS-v16.apk** para instalarlo en Android.
+          files: Ruta5-NS-v16.apk
+          make_latest: "true"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
