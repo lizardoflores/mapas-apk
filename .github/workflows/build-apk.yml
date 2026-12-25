@@ -1,4 +1,4 @@
-name: Build Android APK (v14)
+name: Build Android APK (v15)
 
 on:
   push:
@@ -98,24 +98,24 @@ jobs:
 
       - name: Prepare APK for Release
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk paradas-en-ruta-v14.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk paradas-en-ruta-v15.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: paradas-en-ruta-v14-debug-apk
-          path: paradas-en-ruta-v14.apk
+          name: paradas-en-ruta-v15-debug-apk
+          path: paradas-en-ruta-v15.apk
           if-no-files-found: error
 
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v14-build-${{ github.run_number }}
-          name: Paradas en Ruta v14 (Build #${{ github.run_number }})
+          name: Paradas en Ruta v15 (Build #${{ github.run_number }})
           body: |
             Build automático generado desde `${{ github.sha }}`.
-            Descarga el archivo **paradas-en-ruta-v14.apk** para instalarlo en Android.
-          files: paradas-en-ruta-v14.apk
+            Descarga el archivo **paradas-en-ruta-v15.apk** para instalarlo en Android.
+          files: paradas-en-ruta-v15.apk
           make_latest: "true"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
