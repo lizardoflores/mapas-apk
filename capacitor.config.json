@@ -1,0 +1,8 @@
+{
+  "appId": "com.lizardo.ruta5ns",
+  "appName": "Ruta5-NS",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}

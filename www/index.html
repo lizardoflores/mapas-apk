@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta id="themeColorMeta" name="theme-color" content="#15803d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ruta5-NS</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <!-- v16: Pantalla de inicio (Splash) -->
+  <div id="splashScreen" aria-label="Cargando Ruta5-NS">
+    <div class="splash-icon-wrap">
+      <img src="./icons/icon-512.png" alt="Ruta5-NS">
+    </div>
+    <div class="splash-title">Ruta5-NS</div>
+    <div class="splash-accent-bar"></div>
+  </div>
+
+  <!-- v16: Configuración inicial (primer inicio) -->
+  <div id="onboardingScreen" role="dialog" aria-modal="true" aria-labelledby="onboardingTitle">
+    <div class="onboarding-card">
+      <div class="onboarding-header">
+        <img src="./icons/icon-192.png" alt="Ruta5-NS">
+        <h2 id="onboardingTitle">Configuración inicial</h2>
+        <p>Selecciona tu nombre / alias para identificar las paradas que agregues en la ruta.</p>
+      </div>
+      <div class="alias-grid" id="onboardingAliasGrid">
+        <button type="button" class="alias-option" data-alias="Lizardo">Lizardo</button>
+        <button type="button" class="alias-option" data-alias="Caroli">Caroli</button>
+        <button type="button" class="alias-option" data-alias="Joaquín">Joaquín</button>
+        <button type="button" class="alias-option" data-alias="Alonso">Alonso</button>
+      </div>
+      <button type="button" id="onboardingConfirmBtn" class="onboarding-submit" disabled>Continuar</button>
+    </div>
+  </div>
+
+
+  <!-- Cabecera Flotante -->
+  <div class="header-dock">
+    <!-- Derecha: Botones superiores + Room seleccionado + Estado de GPS + Sentido de tránsito -->
+    <div class="header-right-stack">
+      <div class="header-actions-row">
+        <button id="wakeLockBtn" class="circle-btn" aria-label="Mantener pantalla encendida" title="Mantener pantalla encendida">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+
+        <button id="settingsBtn" class="circle-btn" aria-label="Configuración" title="Configuración">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Room seleccionado arriba del estado de GPS -->
+      <button type="button" id="roomChipBtn" class="status-chip room-chip-btn" title="Cambiar ruta / room">
+        <span id="syncDot" class="dot"></span>
+        <span id="syncLabel">Conectando...</span>
+      </button>
+
+      <!-- Estado de GPS -->
+      <div class="status-chip">
+        <span id="gpsDot" class="dot"></span>
+        <span id="gpsLabel">GPS...</span>
+      </div>
+
+      <!-- Sentido de tránsito -->
+      <select id="sentidoFilter" class="sentido-pill-select" aria-label="Filtrar sentido de tránsito">
+        <option value="TODOS">Todos los sentidos</option>
+        <option value="Norte-Sur">Norte-Sur</option>
+        <option value="Sur-Norte">Sur-Norte</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Mapa -->
+  <div id="map"></div>
+
+  <!-- HUD Flotante: Parada Más Cercana -->
+  <div id="nextPoiHud" class="next-poi-hud">
+    <div id="hudInfoTap" class="hud-info">
+      <div class="hud-eyebrow">
+        <span>MÁS CERCANA</span>
+        <span id="hudDistPill" class="hud-dist-pill">-- km</span>
+      </div>
+      <div id="hudTitle" class="hud-title">--</div>
+      <div id="hudSub" class="hud-sub">--</div>
+    </div>
+    <div class="hud-actions">
+      <a id="hudWazeLink" href="#" target="_blank" rel="noopener" class="hud-nav-btn hud-waze">Waze</a>
+      <a id="hudMapsLink" href="#" class="hud-nav-btn hud-maps">Maps</a>
+    </div>
+  </div>
+
+  <!-- Controles Inferiores -->
+  <div class="bottom-dock">
+    <div class="bottom-left-group">
+      <button id="centerGpsBtn" class="fab-secondary fab-gps" aria-label="Centrar y seguir ubicación">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
+        </svg>
+      </button>
+
+      <button id="listBtn" class="fab-secondary" aria-label="Ver listado de paradas">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <line x1="3" y1="6" x2="3.01" y2="6"></line>
+          <line x1="3" y1="12" x2="3.01" y2="12"></line>
+          <line x1="3" y1="18" x2="3.01" y2="18"></line>
+        </svg>
+        <span>Lista (<span id="listCountBadge">0</span>)</span>
+      </button>
+    </div>
+
+    <!-- Botón circular (+) al lado derecho de la pantalla -->
+    <button id="addGpsBtn" class="fab-add-circle" aria-label="Agregar nueva parada" title="Agregar nueva parada">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 1. Modal Exclusivo: Listado de Paradas (60% horizontal x 70% vertical) -->
+  <div id="listSheet" class="poi-list-backdrop" data-modal-backdrop>
+    <div class="poi-list-panel" data-modal-panel>
+      <div class="poi-list-drag-zone" data-modal-drag>
+        <div class="poi-list-handle"></div>
+        <div class="poi-list-header">
+          <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Ruta5-NS</span>
+            <span id="listSheetCount" style="font-size:13px; color:var(--text-muted); font-weight:700;"></span>
+          </div>
+          <button type="button" id="closeListBtn" class="poi-list-close-btn" aria-label="Cerrar lista">✕</button>
+        </div>
+      </div>
+
+      <div class="list-toolbar">
+        <select id="tipoFilter" class="list-tipo-select" aria-label="Filtrar tipo de parada">
+          <option value="TODOS">Todos los tipos</option>
+          <option value="Área de descanso">Área de descanso</option>
+          <option value="Estación de servicio">Estación de servicio</option>
+          <option value="Peaje">Peaje</option>
+          <option value="Restaurante / Comida">Restaurante / Comida</option>
+          <option value="Mirador / Turístico">Mirador / Turístico</option>
+          <option value="Otro">Otro</option>
+        </select>
+
+        <div class="list-toolbar-subrow">
+          <input type="search" id="listSearchInput" class="list-search" placeholder="Buscar lugar o km...">
+          <button type="button" id="sortModeBtn" class="sort-toggle-btn">KM</button>
+        </div>
+      </div>
+
+      <div class="poi-list-body">
+        <div id="poiListContainer" class="poi-list-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Modal Exclusivo: Crear / Editar Parada -->
+  <div id="createSheet" class="poi-form-backdrop" data-modal-backdrop>
+    <div class="poi-form-panel" data-modal-panel>
+      <div class="poi-form-drag-zone" data-modal-drag>
+        <div class="poi-form-handle"></div>
+        <h2 id="createSheetTitle" class="poi-form-title">Nueva Parada en Ruta</h2>
+      </div>
+
+      <div class="poi-form-body">
+        <form id="poiForm">
+          <input type="hidden" id="poiEditId" value="">
+
+          <div class="poi-form-field">
+            <label for="poiLugar">LUGAR *</label>
+            <input type="text" id="poiLugar" class="poi-form-input" required placeholder="Ej. Pronto Copec Pichidangui">
+          </div>
+
+          <div class="poi-form-row">
+            <div class="poi-form-field">
+              <label for="poiTipo">TIPO PARADA *</label>
+              <select id="poiTipo" class="poi-form-select">
+                <option value="Área de descanso">Área de descanso</option>
+                <option value="Estación de servicio">Estación de servicio</option>
+                <option value="Peaje">Peaje</option>
+                <option value="Restaurante / Comida">Restaurante / Comida</option>
+                <option value="Mirador / Turístico">Mirador / Turístico</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+
+            <div class="poi-form-field">
+              <label for="poiKm">KM *</label>
+              <input type="number" id="poiKm" class="poi-form-input" step="any" min="0" value="0" required placeholder="Ej. 195">
+            </div>
+          </div>
+
+          <div class="poi-form-field">
+            <label for="poiSentido">SENTIDO *</label>
+            <select id="poiSentido" class="poi-form-select">
+              <option value="Norte-Sur">Norte-Sur</option>
+              <option value="Sur-Norte">Sur-Norte</option>
+            </select>
+          </div>
+
+          <div class="poi-form-field">
+            <label for="poiGpsInput">GPS (Latitud, Longitud) *</label>
+            <div class="poi-form-gps-row">
+              <input type="text" id="poiGpsInput" class="poi-form-input poi-form-input-mono" required placeholder="-32.1332, -71.5036">
+              <button type="button" id="useMyGpsFieldBtn" class="poi-form-gps-btn">Mi GPS</button>
+            </div>
+          </div>
+
+          <div class="poi-form-actions">
+            <button type="button" id="cancelCreateBtn" class="poi-form-btn poi-form-btn-secondary">Cancelar</button>
+            <button type="submit" id="savePoiSubmitBtn" class="poi-form-btn poi-form-btn-primary">Guardar Parada</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Modal Exclusivo: Configuración -->
+  <div id="settingsSheet" class="cfg-backdrop" data-modal-backdrop>
+    <div class="cfg-panel" data-modal-panel>
+      <div class="cfg-drag-zone" data-modal-drag>
+        <div class="cfg-handle"></div>
+        <h2 class="cfg-title">Configuración</h2>
+      </div>
+
+      <div class="cfg-body">
+        <div class="cfg-section-heading">1. Estilo de Mapa Base</div>
+        <div class="cfg-field">
+          <label for="mapLayerSelect">Seleccionar proveedor de mapa</label>
+          <select id="mapLayerSelect" class="cfg-select">
+            <option value="google_streets">Google Maps (Roads / Calles)</option>
+            <option value="google_hybrid">Google Maps (Satélite + Calles)</option>
+            <option value="google_sat">Google Maps (Satélite Puro)</option>
+            <option value="osm">OpenStreetMap (Estándar)</option>
+            <option value="esri_sat">Esri World Imagery (Satélite)</option>
+            <option value="carto_voyager">Carto Voyager (Vial Claro)</option>
+            <option value="carto_dark">Carto Dark (Modo Nocturno)</option>
+            <option value="opentopo">OpenTopoMap (Relieve / Topográfico)</option>
+          </select>
+        </div>
+
+        <hr class="cfg-divider">
+
+        <div class="cfg-section-heading">2. Ruta y Sincronización (Room)</div>
+        <div class="cfg-field">
+          <label for="roomSelect">Ruta / Grupo Predeterminado</label>
+          <select id="roomSelect" class="cfg-select">
+            <option value="hacia-puerto-montt">Hacia Puerto Montt</option>
+            <option value="hacia-la-serena">Hacia La Serena</option>
+            <option value="__custom__">Otro grupo personalizado...</option>
+          </select>
+        </div>
+
+        <div class="cfg-field" id="customRoomField" style="display:none;">
+          <label for="customRoomInput">Código de Grupo Personalizado</label>
+          <input type="text" id="customRoomInput" class="cfg-input" placeholder="Ej. ruta-patagonia">
+        </div>
+
+        <div class="cfg-field">
+          <label for="userAliasInput">Tu Nombre / Alias</label>
+          <select id="userAliasInput" class="cfg-select">
+            <option value="Lizardo">Lizardo</option>
+            <option value="Caroli">Caroli</option>
+            <option value="Joaquín">Joaquín</option>
+            <option value="Alonso">Alonso</option>
+          </select>
+        </div>
+
+        <div class="cfg-btn-group">
+          <button type="button" id="saveSettingsBtn" class="cfg-btn cfg-btn-primary">Guardar y Conectar</button>
+          <button type="button" id="shareInviteBtn" class="cfg-btn cfg-btn-secondary">Compartir Enlace de Invitación</button>
+        </div>
+
+        <hr class="cfg-divider">
+
+        <div class="cfg-section-heading">3. Respaldo y Archivos</div>
+        <div class="cfg-btn-group">
+          <button type="button" id="exportJsonBtn" class="cfg-btn cfg-btn-secondary">Exportar respaldo (.JSON)</button>
+          <button type="button" id="exportKmlBtn" class="cfg-btn cfg-btn-secondary">Exportar para Google Earth / Maps (.KML)</button>
+          <button type="button" id="importJsonBtn" class="cfg-btn cfg-btn-secondary">Importar desde archivo (.JSON)</button>
+          <button type="button" id="closeSettingsBtn" class="cfg-btn cfg-btn-secondary" style="margin-top:6px;">Cerrar</button>
+        </div>
+        <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;">
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Modal Exclusivo: Confirmar Eliminación -->
+  <div id="deleteSheet" class="del-modal-backdrop" data-modal-backdrop>
+    <div class="del-modal-panel" data-modal-panel>
+      <div class="del-modal-drag-zone" data-modal-drag>
+        <div class="del-modal-handle"></div>
+        <h2 class="del-modal-title">Eliminar Parada</h2>
+      </div>
+      <div class="del-modal-body">
+        <p id="deleteMsg" class="del-modal-text"></p>
+        <div class="del-modal-actions">
+          <button type="button" id="cancelDeleteBtn" class="del-modal-btn del-modal-btn-secondary">Cancelar</button>
+          <button type="button" id="confirmDeleteBtn" class="del-modal-btn del-modal-btn-danger">Eliminar para todos</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
