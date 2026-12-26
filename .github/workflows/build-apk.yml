@@ -1,8 +1,9 @@
-name: Build Android APK (Ruta5-NS v16)
+name: Build Android APK (Ruta5-NS)
 
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
@@ -11,114 +12,111 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
+        with:
+          fetch-depth: 0
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
           node-version: '22'
-
       - name: Setup Java 21
         uses: actions/setup-java@v5
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '21'
-
-      - name: Verify no hardcoded Firebase API key in repo
+      - name: Set deterministic app version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+          GIT_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
-          node -e '
-            const fs = require("fs");
-            const files = ["www/index.html", "www/js/app.js"];
-            for (const p of files) {
-              const content = fs.readFileSync(p, "utf8");
-              if (/AIza[0-9A-Za-z_-]{10,}/.test(content)) {
-                console.error("ERROR: Se detecto una API key literal en " + p);
-                process.exit(1);
-              }
-            }
-            const appJs = fs.readFileSync("www/js/app.js", "utf8");
-            if (!appJs.includes("__FIREBASE_API_KEY__")) {
-              console.error("ERROR: Falta el marcador __FIREBASE_API_KEY__ en www/js/app.js");
-              process.exit(1);
-            }
-            console.log("OK: repositorio limpio con marcador __FIREBASE_API_KEY__ en www/js/app.js.");
-          '
-
+          node - <<'NODE'
+          const fs=require('fs'); const p=require('./package.json');
+          const tag=process.env.GIT_TAG;
+          p.version=tag ? tag.replace(/^v/,'') : `17.0.${process.env.RUN_NUMBER}`;
+          fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+          NODE
+      - name: Verify no hardcoded Firebase API key in repository
+        run: |
+          node - <<'NODE'
+          const fs=require('fs');
+          for (const p of ['www/index.html','www/js/app.js','www/js/firebase.js']) {
+            const s=fs.readFileSync(p,'utf8');
+            if (/AIza[0-9A-Za-z_-]{10,}/.test(s)) throw new Error(`API key literal detectada en ${p}`);
+          }
+          if (!fs.readFileSync('www/js/app.js','utf8').includes('__FIREBASE_API_KEY__')) throw new Error('Falta placeholder Firebase');
+          NODE
       - name: Install Capacitor dependencies
-        run: npm install --no-audit --no-fund @capacitor/core @capacitor/cli @capacitor/android
-
+        run: npm install --no-audit --no-fund
       - name: Generate Android project
-        run: |
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-
-      - name: Sync web assets with Android
+        run: if [ ! -d android ]; then npx cap add android; fi
+      - name: Sync web assets
         run: npx cap sync android
-
-      - name: Inject and verify Firebase API key
+      - name: Inject Firebase API key
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
-          node -e '
-            const fs = require("fs");
-            const key = (process.env.FIREBASE_API_KEY || "").trim();
-            if (!key) {
-              console.error("ERROR: Secret FIREBASE_API_KEY vacio o no definido en Settings -> Secrets and variables -> Actions.");
-              process.exit(1);
-            }
-            const target = "android/app/src/main/assets/public/js/app.js";
-            const placeholder = "__FIREBASE_API_KEY__";
-            if (!fs.existsSync(target)) {
-              console.error("ERROR: No existe " + target);
-              process.exit(1);
-            }
-            const content = fs.readFileSync(target, "utf8");
-            if (!content.includes(placeholder)) {
-              console.error("ERROR: No se encontro el marcador " + placeholder + " en " + target);
-              process.exit(1);
-            }
-            const updated = content.replaceAll(placeholder, () => key);
-            if (updated.includes(placeholder)) {
-              console.error("ERROR: Quedaron marcadores sin reemplazar.");
-              process.exit(1);
-            }
-            fs.writeFileSync(target, updated, "utf8");
-            console.log("OK: FIREBASE_API_KEY inyectada correctamente en " + target);
-          '
-
-      - name: Apply manifest permissions, queries, version and app icons
+          node - <<'NODE'
+          const fs=require('fs'); const key=(process.env.FIREBASE_API_KEY||'').trim();
+          if(!key) throw new Error('Falta el secret FIREBASE_API_KEY');
+          const version=require('./package.json').version;
+          for(const f of ['android/app/src/main/assets/public/js/app.js','android/app/src/main/assets/public/js/firebase.js']) {
+            if(!fs.existsSync(f)) continue;
+            let s=fs.readFileSync(f,'utf8');
+            s=s.replaceAll('__FIREBASE_API_KEY__',()=>key).replaceAll('__APP_VERSION__',version).replaceAll('__GIT_SHA__',process.env.GITHUB_SHA.slice(0,12));
+            fs.writeFileSync(f,s);
+          }
+          NODE
+      - name: Configure Android manifest and version
+        env:
+          VERSION_CODE: ${{ 170000 + github.run_number }}
         run: python3 scripts/configure-android.py
-
-      - name: Build Debug APK
+      - name: Decode Android signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || (echo 'Falta ANDROID_KEYSTORE_BASE64' && exit 1)
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+      - name: Configure signed Release and R8
+        env:
+          ANDROID_KEYSTORE_FILE: release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_PASSWORD" && test -n "$ANDROID_KEY_ALIAS" && test -n "$ANDROID_KEY_PASSWORD"
+          cd android/app && python3 ../../scripts/configure-release.py
+      - name: Build signed Release APK
         working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-
-      - name: Prepare APK for Release
-        run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk Ruta5-NS-v16.apk
-
+          ./gradlew assembleRelease --no-daemon
+      - name: Prepare APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk Ruta5-NS-${{ github.run_number }}.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: Ruta5-NS-v16-debug-apk
-          path: Ruta5-NS-v16.apk
+          name: Ruta5-NS-release-${{ github.run_number }}
+          path: Ruta5-NS-${{ github.run_number }}.apk
           if-no-files-found: error
-
-      - name: Publish APK to GitHub Release
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v16-build-${{ github.run_number }}
-          name: Ruta5-NS v16 (Build #${{ github.run_number }})
+          tag_name: v17-build-${{ github.run_number }}
+          name: Ruta5-NS v17 (Build #${{ github.run_number }})
           body: |
-            Build automático generado desde `${{ github.sha }}`.
-            Descarga el archivo **Ruta5-NS-v16.apk** para instalarlo en Android.
-          files: Ruta5-NS-v16.apk
-          make_latest: "true"
+            APK Release firmado.
+            Commit: `${{ github.sha }}`
+            Run: `${{ github.run_number }}`
+          files: Ruta5-NS-${{ github.run_number }}.apk
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

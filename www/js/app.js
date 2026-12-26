@@ -1,3 +1,6 @@
+import { inferTravelSense, previewImport, validateRoomCode, logLocalError, exportErrorLog, buildBackup, debounce } from "./enhancements.js";
+const BUILD_VERSION = '__APP_VERSION__'.startsWith('__') ? '17.0.0' : '__APP_VERSION__';
+const BUILD_COMMIT = '__GIT_SHA__'.startsWith('__') ? 'local' : '__GIT_SHA__';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getDatabase, ref, onValue, set, remove, update } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
 
@@ -109,6 +112,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
     const LOCAL_CACHE_PREFIX = 'paradas_ruta_cache_';
     const PREFS_KEY = 'paradas_ruta_prefs_v6';
     const ONBOARDING_KEY = 'ruta5_ns_onboarding_done_v16';
+    const PENDING_KEY = 'ruta5ns_pending_ops_v1';
     const ALIAS_LIST = ['Lizardo', 'Caroli', 'Joaquín', 'Alonso'];
     const FALLBACK_COORDS = { lat: -33.495, lng: -70.713 };
 
@@ -119,6 +123,19 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
     let userAlias = ALIAS_LIST.includes(savedPrefs.userAlias) ? savedPrefs.userAlias : 'Lizardo';
     let activeMapKey = MAP_LAYERS_CONFIG[savedPrefs.activeMapKey] ? savedPrefs.activeMapKey : 'google_streets';
     let sortByDistance = Boolean(savedPrefs.sortByDistance);
+    let autoSenseEnabled = savedPrefs.autoSenseEnabled !== false;
+    let maxDistanceKm = Number(savedPrefs.maxDistanceKm || 0);
+    let roadModeEnabled = Boolean(savedPrefs.roadModeEnabled);
+    let proximityAlertsEnabled = Boolean(savedPrefs.proximityAlertsEnabled);
+    let alertRadiusMeters = Number(savedPrefs.alertRadiusMeters || 1500);
+    let lastNativeAlertUpdate = 0;
+    let nativeAlertStarted = false;
+    let isFlushingPending = false;
+    let keepScreenEnabled = Boolean(savedPrefs.keepScreenEnabled);
+    let currentAccuracy = null;
+    let currentSpeed = 0;
+    let adaptiveGpsTimer = null;
+    let usingFallbackPosition = false;
 
     let poisMap = {};
     let markerEntriesById = {};
@@ -161,7 +178,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
     function savePrefs() {
       localStorage.setItem(PREFS_KEY, JSON.stringify({
-        roomCode, userAlias, activeMapKey, sortByDistance
+        roomCode, userAlias, activeMapKey, sortByDistance, autoSenseEnabled, maxDistanceKm, roadModeEnabled, keepScreenEnabled, proximityAlertsEnabled, alertRadiusMeters
       }));
     }
 
@@ -239,18 +256,21 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       const items = Object.values(poisMap)
         .filter(p => {
           const matchTipo = fTipo === 'TODOS' || p.tipoParada === fTipo;
-          const matchSentido = fSentido === 'TODOS' || p.sentido === fSentido;
-          if (!matchTipo || !matchSentido) return false;
+          const inferredSense = autoSenseEnabled && currentHeading != null ? inferTravelSense(currentHeading) : null;
+          const effectiveSense = fSentido !== 'TODOS' ? fSentido : inferredSense;
+          const matchSentido = !effectiveSense || p.sentido === effectiveSense;
+          const withinRadius = !maxDistanceKm || !currentPos || usingFallbackPosition || calcDistanceKm(currentPos.lat, currentPos.lng, p.lat, p.lng) <= maxDistanceKm;
+          if (!matchTipo || !matchSentido || !withinRadius) return false;
           return matchesSearchQuery(p, q);
         })
         .map(p => {
-          const distKm = currentPos
+          const distKm = currentPos && !usingFallbackPosition
             ? calcDistanceKm(currentPos.lat, currentPos.lng, p.lat, p.lng)
             : null;
           return { ...p, _distKm: distKm };
         });
 
-      if (sortByDistance && currentPos) {
+      if (sortByDistance && currentPos && !usingFallbackPosition) {
         items.sort((a, b) => (a._distKm ?? 99999) - (b._distKm ?? 99999));
       } else {
         items.sort((a, b) => (Number(a.km) || 0) - (Number(b.km) || 0));
@@ -317,6 +337,34 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       } catch {}
     }
 
+    function readPendingOps() { try { return JSON.parse(localStorage.getItem(PENDING_KEY) || '[]'); } catch { return []; } }
+    function queuePendingOp(op) {
+      const pending = readPendingOps();
+      pending.push({ ...op, queuedAt: Date.now() });
+      localStorage.setItem(PENDING_KEY, JSON.stringify(pending.slice(-1000)));
+      updateSyncChip('wait', `Offline • ${pending.length} pendiente(s)`);
+    }
+    async function flushPendingOps() {
+      if (!navigator.onLine || isFlushingPending) return;
+      const pending = readPendingOps(); if (!pending.length) return;
+      isFlushingPending = true;
+      const remaining = [];
+      for (const op of pending) {
+        try {
+          const target = ref(db, `rooms/${op.room}/paradas/${op.id}`);
+          if (op.type === 'delete') await remove(target); else await set(target, op.value);
+        } catch (err) { remaining.push(op); logLocalError(err, 'pending-sync'); }
+      }
+      const processed = new Set(pending.map(op => op.queuedAt));
+      const newlyQueued = readPendingOps().filter(op => !processed.has(op.queuedAt));
+      const finalQueue = [...remaining, ...newlyQueued];
+      localStorage.setItem(PENDING_KEY, JSON.stringify(finalQueue));
+      updateSyncChip(finalQueue.length ? 'wait' : 'ok', `${getRoomDisplayName(roomCode)} • ${finalQueue.length} pendiente(s)`);
+      isFlushingPending = false;
+    }
+    window.addEventListener('online', flushPendingOps);
+    window.addEventListener('offline', () => updateSyncChip('err', `Offline • ${readPendingOps().length} pendiente(s)`));
+
     function connectToRoom(newRoomCode) {
       roomCode = sanitizeRoomCode(newRoomCode);
       savePrefs();
@@ -335,13 +383,28 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       unsubscribeRoom = onValue(
         roomRef,
         (snapshot) => {
-          poisMap = snapshot.val() || {};
+          const remote = snapshot.val() || {};
+          let localSnapshot = {};
+          try { localSnapshot = JSON.parse(localStorage.getItem(LOCAL_CACHE_PREFIX + roomCode) || '{}'); } catch (err) { logLocalError(err, 'local-cache-read'); }
+          poisMap = { ...remote };
+          Object.values(localSnapshot).forEach(localPoi => {
+            if (!localPoi?.id) return;
+            const remotePoi = remote[localPoi.id];
+            const localStamp = Number(localPoi.updatedAtMs || new Date(localPoi.updatedAt || localPoi.createdAt || 0).getTime() || 0);
+            const remoteStamp = Number(remotePoi?.updatedAtMs || new Date(remotePoi?.updatedAt || remotePoi?.createdAt || 0).getTime() || 0);
+            if (localStamp > remoteStamp) {
+              poisMap[localPoi.id] = localPoi;
+              if (!readPendingOps().some(op => op.room === roomCode && op.id === localPoi.id && op.type === 'set')) queuePendingOp({ type: 'set', room: roomCode, id: localPoi.id, value: localPoi });
+            }
+          });
+          readPendingOps().filter(op => op.room === roomCode).forEach(op => { if (op.type === 'delete') delete poisMap[op.id]; else poisMap[op.id] = op.value; });
           saveLocalCache();
+          flushPendingOps();
           refreshUI();
-          updateSyncChip('ok', `${labelName} (${Object.keys(poisMap).length})`);
+          updateSyncChip('ok', `${labelName} • ${readPendingOps().length} pendiente(s)`);
         },
         (error) => {
-          updateSyncChip('err', `${labelName} (${Object.keys(poisMap).length})`);
+          updateSyncChip('err', `${labelName} • Offline • ${readPendingOps().length} pendiente(s)`);
           showToast(`Sin conexión nube: ${error.code || 'modo local'}`);
         }
       );
@@ -355,6 +418,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       try {
         await set(ref(db, `rooms/${roomCode}/paradas/${parada.id}`), parada);
       } catch (err) {
+        queuePendingOp({ type: 'set', room: roomCode, id: parada.id, value: parada });
+        logLocalError(err, 'save-poi');
         showToast(`Guardado local (sin red: ${err.code || 'offline'}).`);
       }
     }
@@ -366,8 +431,10 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
       try {
         await remove(ref(db, `rooms/${roomCode}/paradas/${id}`));
-      } catch {
-        showToast('Eliminado local (sin conexión a la nube).');
+      } catch (err) {
+        queuePendingOp({ type: 'delete', room: roomCode, id });
+        logLocalError(err, 'delete-poi');
+        showToast('Eliminado local; eliminación pendiente de sincronización.');
       }
     }
 
@@ -395,7 +462,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       }).setView([FALLBACK_COORDS.lat, FALLBACK_COORDS.lng], 14);
 
       setMapBaseLayer(activeMapKey);
-      markersLayer = L.layerGroup().addTo(map);
+      markersLayer = (L.markerClusterGroup ? L.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 55, disableClusteringAtZoom: 14, chunkedLoading: true }) : L.layerGroup()).addTo(map);
 
       map.on('dragstart', () => setFollowMode(false));
 
@@ -463,6 +530,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       );
     }
 
+    async function updateNativeAlerts(start = false) {
+      if (!proximityAlertsEnabled) return;
+      if (!start && nativeAlertStarted && Date.now() - lastNativeAlertUpdate < 15000) return;
+      lastNativeAlertUpdate = Date.now();
+      const plugin = window.Capacitor?.Plugins?.RouteAlerts;
+      if (!plugin) { showToast('Las alertas en segundo plano requieren la versión Android instalada.'); return; }
+      try {
+        const notifications = window.Capacitor?.Plugins?.LocalNotifications;
+        if (notifications?.requestPermissions) await notifications.requestPermissions();
+        const args = { pois: Object.values(poisMap), radiusMeters: alertRadiusMeters };
+        if (start || !nativeAlertStarted) { await plugin.start(args); nativeAlertStarted = true; } else await plugin.update(args);
+      } catch (err) { logLocalError(err, 'native-alerts'); showToast(`No se pudieron activar alertas: ${err.message || 'permiso requerido'}.`); }
+    }
+
     function refreshUI() {
       const searchQ = (document.getElementById('listSearchInput')?.value || '').trim().toLowerCase();
       const allFiltered = getFilteredList('');
@@ -476,11 +557,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       renderMarkers(allFiltered);
       renderListSheet(searchFiltered);
       updateNearestHud(allFiltered);
+      if (proximityAlertsEnabled) updateNativeAlerts(false);
     }
 
     function updateNearestHud(list) {
       const hud = document.getElementById('nextPoiHud');
-      if (!currentPos || !list.length) {
+      if (!currentPos || usingFallbackPosition || !list.length) {
         hud.classList.remove('visible');
         return;
       }
@@ -537,6 +619,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       const geoUrl = `geo:${p.lat},${p.lng}?q=${p.lat},${p.lng}(${encodeURIComponent(p.lugar)})`;
       const wazeUrl = `https://waze.com/ul?ll=${p.lat},${p.lng}&navigate=yes`;
       const hasDist = p._distKm != null && !Number.isNaN(p._distKm);
+      const updatedLabel = p.updatedAt ? new Date(p.updatedAt).toLocaleString('es-CL') : 'Sin registro anterior';
+      const updatedByLabel = p.updatedBy || p.author || 'No registrado';
 
       const container = document.createElement('div');
       container.className = 'poi-card';
@@ -553,6 +637,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
           <span class="spec-val spec-dist-val" style="${hasDist ? '' : 'display:none;'}">${hasDist ? escapeHtml(formatDistance(p._distKm)) : ''}</span>
           <span class="spec-label">GPS:</span>
           <span class="spec-val spec-mono">${escapeHtml(gpsString)}</span>
+          <span class="spec-label">ÚLTIMA EDICIÓN:</span>
+          <span class="spec-val">${escapeHtml(updatedByLabel)} • ${escapeHtml(updatedLabel)}</span>
         </div>
         <div class="poi-card-btns">
           <div class="poi-card-row">
@@ -749,55 +835,33 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
     // GEOLOCALIZACIÓN ANDROID DE ALTA PRECISIÓN
     // =========================================================================
     function initGeolocation() {
-      if (!('geolocation' in navigator)) {
-        updateGpsChip('err', 'Sin GPS');
-        return;
-      }
-
+      if (!('geolocation' in navigator)) { updateGpsChip('err', 'Sin GPS'); return; }
       let centeredOnce = false;
-
-      navigator.geolocation.watchPosition(
-        (pos) => {
-          const { latitude, longitude, accuracy, heading } = pos.coords;
-          currentPos = { lat: latitude, lng: longitude };
-          if (typeof heading === 'number' && !Number.isNaN(heading)) {
-            currentHeading = heading;
-          }
-
+      const poll = () => {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          const { latitude, longitude, accuracy, heading, speed } = pos.coords;
+          currentPos = { lat: latitude, lng: longitude }; currentAccuracy = accuracy; usingFallbackPosition = false;
+          currentSpeed = Number.isFinite(speed) ? speed : 0;
+          if (typeof heading === 'number' && !Number.isNaN(heading) && currentSpeed > 1.5) currentHeading = heading;
           updateGpsChip('ok', `GPS ±${Math.round(accuracy)}m`);
-
           if (!userMarker) {
-            const icon = L.divIcon({
-              className: '',
-              html: '<div class="user-dot-wrap"><div class="user-dot-pulse"></div><div class="user-dot-core"></div></div>',
-              iconSize: [24, 24],
-              iconAnchor: [12, 12]
-            });
+            const icon = L.divIcon({ className: '', html: '<div class="user-dot-wrap"><div class="user-dot-pulse"></div><div class="user-dot-core"></div></div>', iconSize: [24, 24], iconAnchor: [12, 12] });
             userMarker = L.marker([latitude, longitude], { icon, interactive: false, zIndexOffset: 1000 }).addTo(map);
-            userCircle = L.circle([latitude, longitude], {
-              radius: accuracy, color: '#15803d', fillOpacity: 0.08, weight: 1, interactive: false
-            }).addTo(map);
-          } else {
-            userMarker.setLatLng([latitude, longitude]);
-            userCircle.setLatLng([latitude, longitude]).setRadius(accuracy);
-          }
-
-          if (!centeredOnce || (followGpsMode && !activePopupPoiId)) {
-            map.setView([latitude, longitude], centeredOnce ? map.getZoom() : 15);
-            centeredOnce = true;
-          }
-
+            userCircle = L.circle([latitude, longitude], { radius: accuracy, color: '#15803d', fillOpacity: 0.08, weight: 1, interactive: false }).addTo(map);
+          } else { userMarker.setLatLng([latitude, longitude]); userCircle.setLatLng([latitude, longitude]).setRadius(accuracy); }
+          if (!centeredOnce || (followGpsMode && !activePopupPoiId)) { map.setView([latitude, longitude], centeredOnce ? map.getZoom() : 15); centeredOnce = true; }
           refreshUI();
-        },
-        () => {
+        }, (err) => {
           updateGpsChip('err', 'GPS inactivo');
-          if (!centeredOnce) {
-            showToast('GPS no disponible. Mostrando ubicación base.');
-            centeredOnce = true;
-          }
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 3000 }
-      );
+          if (!centeredOnce) { currentPos = { ...FALLBACK_COORDS }; currentHeading = null; usingFallbackPosition = true; updateGpsChip('err', 'Ubicación de respaldo'); showToast('GPS no disponible. Ubicación de respaldo: -33.495, -70.713.'); centeredOnce = true; }
+          logLocalError(err, 'gps');
+        }, { enableHighAccuracy: true, timeout: 15000, maximumAge: currentSpeed > 10 ? 1000 : 8000 });
+        const hidden = document.visibilityState === 'hidden';
+        const interval = hidden ? 30000 : currentSpeed > 15 ? 3000 : currentSpeed > 2 ? 6000 : 15000;
+        adaptiveGpsTimer = setTimeout(poll, interval);
+      };
+      poll();
+      document.addEventListener('visibilitychange', () => { if (adaptiveGpsTimer) clearTimeout(adaptiveGpsTimer); adaptiveGpsTimer = setTimeout(poll, 250); });
     }
 
     // =========================================================================
@@ -945,13 +1009,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       openSheet('listSheet');
     });
 
-    document.getElementById('listSearchInput').addEventListener('input', (e) => {
+    document.getElementById('listSearchInput').addEventListener('input', debounce((e) => {
       renderListSheet(getFilteredList(e.target.value));
-    });
+    }, 220));
 
     document.getElementById('sortModeBtn').addEventListener('click', () => {
       haptic(12);
-      if (!sortByDistance && !currentPos) {
+      if (!sortByDistance && (!currentPos || usingFallbackPosition)) {
         showToast('Esperando señal GPS para ordenar por distancia.');
         return;
       }
@@ -964,7 +1028,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
     document.getElementById('centerGpsBtn').addEventListener('click', () => {
       haptic(15);
-      if (currentPos) {
+      if (currentPos && !usingFallbackPosition) {
         setFollowMode(true);
         map.setView([currentPos.lat, currentPos.lng], 16);
         showToast('Seguimiento GPS activado.');
@@ -975,7 +1039,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
     document.getElementById('addGpsBtn').addEventListener('click', () => {
       haptic(18);
-      if (currentPos) {
+      if (currentPos && !usingFallbackPosition) {
         openCreateSheet(currentPos.lat, currentPos.lng);
       } else {
         const c = map.getCenter();
@@ -986,7 +1050,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
     document.getElementById('useMyGpsFieldBtn').addEventListener('click', () => {
       haptic(12);
-      if (currentPos) {
+      if (currentPos && !usingFallbackPosition) {
         document.getElementById('poiGpsInput').value = `${currentPos.lat.toFixed(6)}, ${currentPos.lng.toFixed(6)}`;
         showToast('Coordenadas GPS actualizadas.');
       } else {
@@ -1021,7 +1085,8 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
         gps: `${coords.lat}, ${coords.lng}`,
         sentido,
         author: existing?.author || userAlias,
-        createdAt: existing?.createdAt || new Date().toISOString()
+        createdAt: existing?.createdAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(), updatedAtMs: Date.now(), updatedBy: userAlias
       };
 
       closeAllSheets();
@@ -1049,8 +1114,58 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       showToast(`Mapa: ${MAP_LAYERS_CONFIG[mapLayerSelect.value].name}`);
     });
 
-    document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
     document.getElementById('closeSettingsBtn').addEventListener('click', () => closeAllSheets());
+
+    document.getElementById('proximityAlertsToggle').checked = proximityAlertsEnabled;
+    document.getElementById('alertRadiusInput').value = String(alertRadiusMeters);
+    document.getElementById('proximityAlertsToggle').addEventListener('change', async e => {
+      proximityAlertsEnabled = e.target.checked; savePrefs();
+      if (proximityAlertsEnabled) await updateNativeAlerts(true);
+      else { try { await window.Capacitor?.Plugins?.RouteAlerts?.stop(); nativeAlertStarted = false; } catch (err) { logLocalError(err, 'native-alert-stop'); } }
+    });
+    document.getElementById('alertRadiusInput').addEventListener('change', e => { alertRadiusMeters = Math.max(100, Math.min(10000, Number(e.target.value) || 1500)); e.target.value = String(alertRadiusMeters); savePrefs(); if (proximityAlertsEnabled) updateNativeAlerts(true); });
+    document.getElementById('roadModeToggle').checked = roadModeEnabled;
+    document.body.classList.toggle('road-mode', roadModeEnabled);
+    document.getElementById('keepScreenToggle').checked = keepScreenEnabled;
+    document.getElementById('roadModeToggle').addEventListener('change', e => { roadModeEnabled = e.target.checked; document.body.classList.toggle('road-mode', roadModeEnabled); savePrefs(); });
+    document.getElementById('keepScreenToggle').addEventListener('change', async e => { keepScreenEnabled = e.target.checked; savePrefs(); if (keepScreenEnabled && !wakeLockSentinel) await toggleWakeLock(); else if (!keepScreenEnabled && wakeLockSentinel) await toggleWakeLock(); });
+    document.getElementById('autoSenseToggle').checked = autoSenseEnabled;
+    document.getElementById('maxDistanceInput').value = String(maxDistanceKm);
+    document.getElementById('autoSenseToggle').addEventListener('change', e => { autoSenseEnabled = e.target.checked; savePrefs(); refreshUI(); });
+    document.getElementById('maxDistanceInput').addEventListener('change', e => { maxDistanceKm = Math.max(0, Math.min(500, Number(e.target.value) || 0)); e.target.value = String(maxDistanceKm); savePrefs(); refreshUI(); });
+    document.getElementById('settingsBtn').addEventListener('click', () => {
+      openSettingsModal();
+      const panel = document.getElementById('diagnosticsPanel');
+      const cap = window.Capacitor;
+      const pluginVersion = cap?.getPlatform?.() || 'WebView';
+      panel.textContent = `Plataforma: ${pluginVersion} | Pendientes: ${readPendingOps().length} | GPS: ${currentAccuracy == null ? 'sin lectura' : `±${Math.round(currentAccuracy)} m`} | Ubicación respaldo: ${usingFallbackPosition ? 'sí' : 'no'} | Red: ${navigator.onLine ? 'Online' : 'Offline'} | Firebase: ${document.getElementById('syncLabel').textContent} | Cache tiles: controlado por navegador/Leaflet | POI sala: ${Object.keys(poisMap).length} | Versión: ${BUILD_VERSION} | Commit: ${BUILD_COMMIT}`;
+      caches.open('ruta5ns-tiles-v1').then(cache => cache.keys()).then(keys => { panel.textContent += ` | Tiles offline: ${keys.length}`; }).catch(() => {});
+      navigator.permissions?.query({ name: 'geolocation' }).then(p => { panel.textContent += ` | Permiso GPS: ${p.state}`; }).catch(() => {});
+    });
+    document.getElementById('tileCacheLimit').addEventListener('change', e => { const mb = Math.max(20, Math.min(1000, Number(e.target.value) || 200)); e.target.value = String(mb); navigator.serviceWorker?.controller?.postMessage({ type: 'SET_TILE_LIMIT', maxEntries: Math.round(mb * 5) }); });
+    document.getElementById('clearTileCacheBtn').addEventListener('click', async () => {
+      try {
+        const names = await caches.keys();
+        await Promise.all(names.filter(n => n.startsWith('ruta5ns-tiles')).map(n => caches.delete(n)));
+        showToast('Caché de mapas eliminada.');
+      } catch (err) { logLocalError(err, 'tile-cache-clear'); showToast('No se pudo limpiar la caché de mapas.'); }
+    });
+
+    document.getElementById('exportAllBackupBtn').addEventListener('click', () => {
+      const rooms = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith(LOCAL_CACHE_PREFIX)) {
+          try { rooms[key.slice(LOCAL_CACHE_PREFIX.length)] = JSON.parse(localStorage.getItem(key) || '{}'); } catch (err) { logLocalError(err, 'backup-room'); }
+        }
+      }
+      rooms[roomCode] = poisMap;
+      downloadFile(JSON.stringify(buildBackup(rooms), null, 2), 'ruta5ns_respaldo_completo.json', 'application/json');
+      showToast(`Respaldo generado: ${Object.keys(rooms).length} salas locales.`);
+    });
+    document.getElementById('exportErrorsBtn').addEventListener('click', () => {
+      downloadFile(exportErrorLog(), 'ruta5ns_error_log.json', 'application/json');
+    });
 
     document.getElementById('saveSettingsBtn').addEventListener('click', () => {
       haptic(15);
@@ -1061,8 +1176,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
         ? customRoomInput.value.trim()
         : roomSelect.value;
 
+      if (!String(selectedRoom || '').trim()) return showToast('Ingrese un nombre para la sala personalizada.');
+      const validRoom = validateRoomCode(selectedRoom);
+      if (!validRoom) return showToast('Nombre de sala inválido. Use letras, números, guion o guion bajo (máx. 40).');
       closeAllSheets();
-      connectToRoom(selectedRoom || 'hacia-puerto-montt');
+      connectToRoom(validRoom);
       showToast(`Conectado a: ${getRoomDisplayName(roomCode)}`);
     });
 
@@ -1085,6 +1203,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
     // Exportar / Importar
     function downloadFile(content, filename, mime) {
+      const documentFiles = window.Capacitor?.Plugins?.DocumentFiles;
+      if (documentFiles?.saveText) {
+        documentFiles.saveText({ content: String(content), filename, mimeType: mime })
+          .then(() => showToast(`Archivo guardado: ${filename}`))
+          .catch(err => { logLocalError(err, 'saf-export'); showToast(`No se pudo guardar el archivo: ${err.message || 'operación cancelada'}.`); });
+        return;
+      }
       const blob = new Blob([content], { type: mime });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1097,15 +1222,22 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
     }
 
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
-      const list = Object.values(poisMap);
-      if (!list.length) return showToast('No hay paradas para exportar.');
-      downloadFile(JSON.stringify(list, null, 2), `paradas_${roomCode}.json`, 'application/json');
+      const list = getFilteredList(document.getElementById('listSearchInput')?.value || '');
+      const startKm = Number(document.getElementById('kmRangeStart')?.value);
+      const endKm = Number(document.getElementById('kmRangeEnd')?.value);
+      const ranged = Number.isFinite(startKm) && Number.isFinite(endKm) && startKm > 0 && endKm > 0;
+      const selected = ranged ? list.filter(p => Number(p.km) >= Math.min(startKm, endKm) && Number(p.km) <= Math.max(startKm, endKm)) : list;
+      if (!selected.length) return showToast('No hay POI que coincidan con los filtros/rango.');
+      downloadFile(JSON.stringify(selected, null, 2), `paradas_${roomCode}_filtradas.json`, 'application/json');
       closeAllSheets();
     });
 
     document.getElementById('exportKmlBtn').addEventListener('click', () => {
-      const list = Object.values(poisMap);
-      if (!list.length) return showToast('No hay paradas para exportar.');
+      let list = getFilteredList(document.getElementById('listSearchInput')?.value || '');
+      const startKm = Number(document.getElementById('kmRangeStart')?.value);
+      const endKm = Number(document.getElementById('kmRangeEnd')?.value);
+      if (startKm > 0 && endKm > 0) list = list.filter(p => Number(p.km) >= Math.min(startKm, endKm) && Number(p.km) <= Math.max(startKm, endKm));
+      if (!list.length) return showToast('No hay POI que coincidan con los filtros/rango.');
       const placemarks = list.map(p => `
     <Placemark>
       <name>${escapeHtml(p.lugar)}</name>
@@ -1137,68 +1269,46 @@ SENTIDO: ${safeCdata(p.sentido)}]]></description>
       const reader = new FileReader();
       reader.onload = async (ev) => {
         try {
-          const parsed = JSON.parse(ev.target.result);
           let arr = [];
-
-          if (Array.isArray(parsed)) {
-            arr = parsed;
-          } else if (parsed && typeof parsed === 'object') {
-            Object.entries(parsed).forEach(([groupKey, items]) => {
-              if (Array.isArray(items)) {
-                items.forEach(it => arr.push({ ...it, _groupSentido: groupKey }));
-              }
+          if (file.name.toLowerCase().endsWith('.kml')) {
+            const xml = new DOMParser().parseFromString(String(ev.target.result), 'application/xml');
+            if (xml.querySelector('parsererror')) throw new Error('KML mal formado');
+            arr = Array.from(xml.querySelectorAll('Placemark')).map(pm => {
+              const coords = (pm.querySelector('Point coordinates')?.textContent || '').trim().split(',');
+              const data = Object.fromEntries(Array.from(pm.querySelectorAll('ExtendedData Data')).map(d => [d.getAttribute('name'), d.querySelector('value')?.textContent || '']));
+              const desc = pm.querySelector('description')?.textContent || '';
+              const sentido = data.SENTIDO || desc.match(/SENTIDO:\s*([^\n]+)/i)?.[1]?.trim();
+              const km = data.KM || desc.match(/KM:\s*([^\n]+)/i)?.[1]?.trim();
+              return { lugar: pm.querySelector('name')?.textContent || '', lng: Number(coords[0]), lat: Number(coords[1]), sentido, km, tipoParada: data['TIPO PARADA'] || 'Otro' };
             });
           } else {
-            throw new Error();
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed)) arr = parsed;
+            else if (parsed && typeof parsed === 'object') {
+              if (parsed.rooms && typeof parsed.rooms === 'object') {
+                Object.entries(parsed.rooms).forEach(([roomName, roomPois]) => {
+                  const list = Array.isArray(roomPois) ? roomPois : Object.values(roomPois || {});
+                  list.forEach(item => arr.push({ ...item, _groupSentido: item.sentido || item.SENTIDO || 'Norte-Sur', _sourceRoom: roomName }));
+                });
+              } else Object.entries(parsed).forEach(([groupKey, items]) => {
+                if (Array.isArray(items)) items.forEach(it => arr.push({ ...it, _groupSentido: groupKey }));
+                else if (items && typeof items === 'object') arr.push(...Object.values(items));
+              });
+            } else throw new Error('Estructura JSON inválida');
           }
-
+          const preview = previewImport(arr, Object.values(poisMap), userAlias);
+          const summary = `Vista previa de importación\n\nRegistros: ${preview.total}\nNuevos: ${preview.accepted.length}\nDuplicados omitidos: ${preview.duplicates.length}\nErrores: ${preview.errors.length}\n\n¿Importar los registros nuevos?`;
+          if (!preview.accepted.length || !window.confirm(summary)) return;
           const updates = {};
-          let count = 0;
-
-          arr.forEach(item => {
-            const lugar = item.lugar || item.LUGAR || item.nombre || item.name;
-            const latVal = item.lat ?? item.latitud;
-            const lngVal = item.lng ?? item.longitud;
-            const parsedCoords = (typeof latVal === 'number' && typeof lngVal === 'number')
-              ? { lat: latVal, lng: lngVal }
-              : parseGpsString(item.gps || item.GPS);
-
-            if (lugar && parsedCoords) {
-              const id = item.id || generateId();
-              const rawSentido = String(item.sentido || item.SENTIDO || item._groupSentido || 'Norte-Sur').trim();
-              const sentidoValid = rawSentido.includes('Sur-Norte') ? 'Sur-Norte' : 'Norte-Sur';
-
-              const obj = {
-                id,
-                lugar: String(lugar).trim(),
-                tipoParada: item.tipoParada || item['TIPO PARADA'] || item.tipo || 'Otro',
-                km: Number(item.km ?? item.KM ?? 0) || 0,
-                lat: parsedCoords.lat,
-                lng: parsedCoords.lng,
-                gps: `${parsedCoords.lat}, ${parsedCoords.lng}`,
-                sentido: sentidoValid,
-                author: item.author || userAlias,
-                createdAt: item.createdAt || new Date().toISOString()
-              };
-              poisMap[id] = obj;
-              updates[`rooms/${roomCode}/paradas/${id}`] = obj;
-              count++;
-            }
-          });
-
-          saveLocalCache();
-          refreshUI();
-          if (count > 0) {
-            await update(ref(db), updates);
-          }
-          closeAllSheets();
-          haptic(25);
-          showToast(`${count} paradas importadas.`);
-        } catch {
-          showToast('Archivo JSON inválido.');
-        } finally {
-          e.target.value = '';
-        }
+          preview.accepted.forEach(p => { poisMap[p.id] = p; updates[`rooms/${roomCode}/paradas/${p.id}`] = p; });
+          saveLocalCache(); refreshUI();
+          try { await update(ref(db), updates); showToast(`${preview.accepted.length} nuevos; ${preview.duplicates.length} duplicados omitidos; ${preview.errors.length} errores.`); }
+          catch (err) { preview.accepted.forEach(p => queuePendingOp({ type: 'set', room: roomCode, id: p.id, value: p })); logLocalError(err, 'import-sync'); showToast('Importación guardada localmente; sincronización pendiente.'); }
+          closeAllSheets(); haptic(25);
+        } catch (err) {
+          logLocalError(err, 'import-file');
+          showToast(`No se pudo importar: ${err.message || 'archivo inválido'}.`);
+        } finally { e.target.value = ''; }
       };
       reader.readAsText(file);
     });
@@ -1259,6 +1369,8 @@ SENTIDO: ${safeCdata(p.sentido)}]]></description>
       }
     }
 
+    window.addEventListener('error', event => logLocalError(event.error || event.message, 'window'));
+    window.addEventListener('unhandledrejection', event => logLocalError(event.reason, 'promise'));
     initMap();
     initGeolocation();
     connectToRoom(roomCode);

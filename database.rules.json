@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        "paradas": {
+          "$poi": {
+            ".read": true,
+            ".write": true,
+            ".validate": "newData.hasChildren() && ((newData.hasChild('lugar') && newData.child('lugar').isString()) || (newData.hasChild('LUGAR') && newData.child('LUGAR').isString())) && ((newData.hasChild('sentido') && newData.child('sentido').isString()) || (newData.hasChild('SENTIDO') && newData.child('SENTIDO').isString())) && ((!newData.hasChild('tipoParada') || newData.child('tipoParada').isString()) && (!newData.hasChild('TIPO PARADA') || newData.child('TIPO PARADA').isString())) && ((newData.hasChild('lat') && newData.hasChild('lng') && newData.child('lat').isNumber() && newData.child('lng').isNumber()) || (newData.hasChild('gps') && newData.child('gps').isString()) || (newData.hasChild('GPS') && newData.child('GPS').isString())) && ((!newData.hasChild('km') || newData.child('km').isNumber()) && (!newData.hasChild('KM') || newData.child('KM').isNumber())) && ((!newData.hasChild('lat') || newData.child('lat').isNumber()) && (!newData.hasChild('lng') || newData.child('lng').isNumber())) && (!newData.hasChild('updatedAtMs') || newData.child('updatedAtMs').isNumber()) && (!newData.hasChild('updatedBy') || newData.child('updatedBy').isString())"
+          }
+        }
+      }
+    }
+  }
+}

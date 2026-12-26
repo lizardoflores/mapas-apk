@@ -1320,3 +1320,9 @@
       cursor: not-allowed;
       box-shadow: none;
     }
+
+/* Modo carretera: mayor legibilidad y objetivos táctiles sin alterar el tema claro. */
+body.road-mode { font-size: 1.08rem; }
+body.road-mode button, body.road-mode select, body.road-mode input { min-height: 48px; font-size: 1.05rem; }
+body.road-mode .poi-list-name, body.road-mode .poi-card-title { font-size: 1.12rem; }
+body.road-mode .poi-list-bottom-row, body.road-mode .poi-specs { font-size: 1rem; }

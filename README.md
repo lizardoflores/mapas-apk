@@ -1,20 +1,92 @@
-# Ruta5-NS v16 — Proyecto Capacitor Android
+# Ruta5-NS v17 — Capacitor Android
 
-## Cambios aplicados en v16
-- **Renombrado del proyecto:** `Paradas en Ruta` → `Ruta5-NS` (`appId`: `com.lizardo.ruta5ns`, `package.json`: `ruta5-ns`).
-- **Versión base actualizada:** `16.0.0` (`versionCode: 16`, `versionName: "16.0.0"`, `CACHE_NAME: 'ruta5-ns-android-v16'`).
-- **Desacoplamiento de `www/index.html`:**
-  - Estilos CSS extraídos a `www/css/styles.css`.
-  - Lógica JavaScript principal extraída a `www/js/app.js`.
-- **Service Worker actualizado (`www/sw.js`):** Caché precargada para `css/styles.css`, `js/app.js` y todos los módulos en `www/js/`.
-- **Compilación y publicación automática (`.github/workflows/build-apk.yml`):**
-  - Verificación de seguridad para impedir API keys literales en el repositorio.
-  - Inyección de `secrets.FIREBASE_API_KEY` en `android/app/src/main/assets/public/js/app.js`.
-  - Sincronización de versión, permisos e íconos con `scripts/configure-android.py`.
-  - Compilación automática de `Ruta5-NS-v16.apk`, carga como artefacto y publicación en GitHub Releases (`v16-build-<run_number>`).
+Evolución incremental de la base v16. Se conserva la aplicación web empaquetada con Capacitor, Firebase Realtime Database y el formato histórico de POI. No se migra a Kotlin/Compose.
 
-## Despliegue en GitHub
-1. Descomprima el contenido de `Ruta5-NS-v16.zip` en la raíz del repositorio (incluyendo `.github/`).
-2. En **Settings → Secrets and variables → Actions → New repository secret**, cree el secret `FIREBASE_API_KEY` con su clave de Firebase.
-3. Ejecute `git push` a la rama `main` (o ejecute el workflow manualmente desde la pestaña **Actions → Build Android APK (Ruta5-NS v16)**).
-4. Descargue `Ruta5-NS-v16.apk` desde **Releases** o desde el artefacto `Ruta5-NS-v16-debug-apk`.
+## Stack
+
+- Capacitor 7.4.3, JavaScript ES modules, HTML y CSS.
+- Leaflet 1.9.4 + Leaflet.markercluster 1.5.3.
+- Firebase Realtime Database 13.5.1.
+- Almacenamiento local de compatibilidad: `localStorage` (prefijos `paradas_ruta_cache_` y `paradas_ruta_prefs_v6`).
+- Plugins Android propios: alertas de proximidad en foreground service y exportación SAF.
+- Gradle Wrapper fijado a 8.10.2 en el workflow.
+
+> Nota de auditoría: la aplicación ejecutable v16 usa `localStorage` para su caché principal. Los módulos `storage.js` e `IndexedDB` no están conectados desde `app.js` en esta base. Esta entrega no cambia silenciosamente el mecanismo de persistencia ni migra los datos existentes.
+
+## Configuración local
+
+Requisitos: Node.js 22, Python 3, JDK 21 y Android SDK.
+
+```bash
+npm install
+npx cap add android   # solo la primera vez
+npx cap sync android
+python3 scripts/configure-android.py
+```
+
+`configure-android.py` instala los plugins Java propios, registra ambos plugins en `MainActivity`, agrega permisos y servicio al Manifest, copia íconos y fija Gradle 8.10.2.
+
+## GitHub Actions
+
+El workflow `.github/workflows/build-apk.yml` usa `actions/checkout@v5`, `setup-node@v5`, `setup-java@v5` y `upload-artifact@v5`. Construye `assembleRelease`, activa R8 y firma el APK.
+
+Secrets requeridos:
+
+- `FIREBASE_API_KEY`
+- `ANDROID_KEYSTORE_BASE64` (keystore en Base64)
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
+
+El `versionName` se deriva del tag `v*` o del número de ejecución (`17.0.<run_number>`). `versionCode` usa `170000 + run_number` para mantenerlo por encima de la versión 16. El commit corto y la versión se inyectan en el panel de diagnóstico.
+
+Para generar `ANDROID_KEYSTORE_BASE64`:
+
+```bash
+base64 -w 0 ruta5-release.keystore
+```
+
+No se debe subir el keystore al repositorio.
+
+## Firebase
+
+`database.rules.json` valida tipos y campos históricos o nuevos, pero mantiene `.read` y `.write` abiertos para no romper el modelo actual de uso sin autenticación. **Estas reglas no protegen contra escrituras de terceros**. Para restringir acceso real se requiere implementar Firebase Authentication y migrar reglas a `auth != null`; no se activa aquí porque cambiaría el modelo de acceso de v16.
+
+La API key de Firebase es visible en el cliente Android; su almacenamiento como Secret evita incluirla en el repositorio, pero no la convierte en un secreto de seguridad. La protección de datos debe basarse en reglas y autenticación.
+
+Los campos originales (`lugar`, `tipoParada`, `km`, `lat`, `lng`, `gps`, `sentido`, `author`, `createdAt`) se conservan. Se agregan `updatedAt`, `updatedAtMs` y `updatedBy` como campos opcionales.
+
+## Pruebas
+
+```bash
+npm test
+node --check www/js/app.js
+```
+
+Las pruebas unitarias cubren normalización GPS, sentido inferido, avance por KM, validación de POI/sala y detección de duplicados.
+
+## Funcionalidades añadidas en esta versión
+
+- Filtro automático de sentido basado en rumbo GPS, con selector manual que prevalece.
+- Distancia geodésica y radio máximo configurable.
+- Enlaces directos de Waze y Google Maps con coordenadas exactas.
+- GPS adaptativo en primer plano y aviso explícito cuando se muestra la ubicación de respaldo.
+- Caché offline de tiles con límite por cantidad aproximada y limpieza manual.
+- Importación JSON/KML con validación y vista previa de nuevos, duplicados y errores.
+- Metadatos de edición y cola local de operaciones pendientes para reintento.
+- Respaldo de salas presentes en caché local y exportación filtrada / por rango KM.
+- Exportación Android mediante Storage Access Framework.
+- Foreground Service Android para alertas de estaciones de servicio y áreas de descanso.
+- Clustering Leaflet, búsqueda con debounce, modo carretera y Wake Lock.
+- Diagnóstico básico y exportación del registro local de errores.
+- Build Release firmado, R8 y versionado de CI.
+
+## Limitaciones conocidas
+
+1. La estimación de sentido usa el rumbo instantáneo del GPS. En detenciones o velocidades bajas puede no existir heading fiable; el selector manual permite corregirlo.
+2. El GPS adaptativo web se ejecuta mientras Android mantiene activa la WebView. El seguimiento GPS continuo en segundo plano depende del servicio nativo de alertas y no sustituye un servicio permanente de navegación.
+3. La caché de mapas limita cantidad de tiles, no bytes exactos; no hay precarga automática de un corredor completo. Se cachean proveedores abiertos compatibles (OSM/Esri/CARTO/OpenTopo); Google Maps no se guarda offline.
+4. La exportación completa incluye salas guardadas en caché local, no enumera salas remotas desconocidas en Firebase.
+5. La cola local registra escrituras que fallan y las reintenta al recuperar conectividad. No reemplaza un protocolo transaccional multiusuario ni resuelve todos los conflictos simultáneos con LWW.
+6. El panel de diagnóstico no puede consultar de forma uniforme todos los permisos de Android desde la WebView; muestra permisos/estados observables y datos GPS disponibles.
+7. Las reglas Firebase son de validación de esquema, no de control de acceso, mientras la aplicación siga sin autenticación.

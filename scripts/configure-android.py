@@ -24,9 +24,15 @@ GRADLE_CANDIDATES = (
 
 REQUIRED_PERMISSIONS = [
     "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.WAKE_LOCK",
     "android.permission.ACCESS_FINE_LOCATION",
     "android.permission.ACCESS_COARSE_LOCATION",
     "android.permission.VIBRATE",
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_LOCATION",
+    "android.permission.ACCESS_BACKGROUND_LOCATION",
 ]
 
 REQUIRED_PACKAGES = [
@@ -113,6 +119,14 @@ def patch_manifest():
             )
             ET.SubElement(intent_el, "data", {attr("scheme"): scheme})
 
+    if app_el is not None:
+        service_name = "com.lizardo.ruta5ns.RouteAlertService"
+        service = next((el for el in app_el.findall("service") if el.get(attr("name")) == service_name), None)
+        if service is None:
+            service = ET.SubElement(app_el, "service", {attr("name"): service_name})
+        service.set(attr("exported"), "false")
+        service.set(attr("foregroundServiceType"), "location")
+
     ET.indent(tree, space="    ")
     tree.write(MANIFEST_PATH, encoding="utf-8", xml_declaration=True)
     print(f"Manifest actualizado: {MANIFEST_PATH}")
@@ -125,9 +139,9 @@ def patch_app_version():
     with open(PACKAGE_JSON_PATH, "r", encoding="utf-8") as f:
         pkg = json.load(f)
 
-    version_name = str(pkg.get("version", "16.0.0")).strip()
+    version_name = str(pkg.get("version", "17.0.0")).strip()
     major_match = re.match(r"^(\d+)", version_name)
-    version_code = int(major_match.group(1)) if major_match else 16
+    version_code = int(os.environ.get("VERSION_CODE", major_match.group(1) if major_match else 17))
 
     gradle_path = next((p for p in GRADLE_CANDIDATES if os.path.exists(p)), None)
     if gradle_path is None:
@@ -156,6 +170,16 @@ def patch_app_version():
 
     with open(gradle_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(content)
+
+    wrapper = os.path.join("android", "gradle", "wrapper", "gradle-wrapper.properties")
+    if os.path.exists(wrapper):
+        with open(wrapper, "r", encoding="utf-8") as wf: wrapper_text = wf.read()
+        wrapper_text = re.sub(r"distributionUrl=.*", "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-all.zip", wrapper_text)
+        with open(wrapper, "w", encoding="utf-8", newline="\n") as wf: wf.write(wrapper_text)
+
+    rules_src = "android-proguard-rules.pro"
+    rules_dst = os.path.join("android", "app", "proguard-rules.pro")
+    if os.path.exists(rules_src): shutil.copy2(rules_src, rules_dst)
 
     print(
         f"Versión Android actualizada en {gradle_path}: versionCode={version_code}, versionName={version_name}"
@@ -193,6 +217,34 @@ def copy_icons():
         xml_path = os.path.join(anydpi_dir, xml_name)
         with open(xml_path, "w", encoding="utf-8", newline="\n") as f:
             f.write(ADAPTIVE_ICON_XML)
+
+    native_src = "native/android"
+    java_root = os.path.join("android", "app", "src", "main", "java", "com", "lizardo", "ruta5ns")
+    os.makedirs(java_root, exist_ok=True)
+    for java_file in ("RouteAlertsPlugin.java", "RouteAlertService.java", "DocumentFilesPlugin.java"):
+        shutil.copy2(os.path.join(native_src, java_file), os.path.join(java_root, java_file))
+
+    activity = os.path.join(java_root, "MainActivity.java")
+    if not os.path.exists(activity):
+        with open(activity, "w", encoding="utf-8") as f:
+            f.write("package com.lizardo.ruta5ns;\n\nimport android.os.Bundle;\nimport com.getcapacitor.BridgeActivity;\n\npublic class MainActivity extends BridgeActivity {\n    @Override public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(RouteAlertsPlugin.class);\n        registerPlugin(DocumentFilesPlugin.class);\n        super.onCreate(savedInstanceState);\n    }\n}\n")
+    else:
+        with open(activity, "r", encoding="utf-8") as f: activity_text = f.read()
+        if "import android.os.Bundle;" not in activity_text:
+            activity_text = activity_text.replace("package com.lizardo.ruta5ns;", "package com.lizardo.ruta5ns;\n\nimport android.os.Bundle;")
+        if "import com.getcapacitor.BridgeActivity;" not in activity_text:
+            activity_text = activity_text.replace("package com.lizardo.ruta5ns;", "package com.lizardo.ruta5ns;\n\nimport com.getcapacitor.BridgeActivity;")
+        registrations = "        registerPlugin(RouteAlertsPlugin.class);\n        registerPlugin(DocumentFilesPlugin.class);\n"
+        if "public void onCreate" not in activity_text:
+            method = "\n    @Override\n    public void onCreate(Bundle savedInstanceState) {\n" + registrations + "        super.onCreate(savedInstanceState);\n    }\n"
+            pos = activity_text.rfind("}")
+            activity_text = activity_text[:pos] + method + activity_text[pos:]
+        else:
+            if "registerPlugin(RouteAlertsPlugin.class)" not in activity_text:
+                activity_text = activity_text.replace("super.onCreate(savedInstanceState);", "        registerPlugin(RouteAlertsPlugin.class);\n        super.onCreate(savedInstanceState);")
+            if "registerPlugin(DocumentFilesPlugin.class)" not in activity_text:
+                activity_text = activity_text.replace("super.onCreate(savedInstanceState);", "        registerPlugin(DocumentFilesPlugin.class);\n        super.onCreate(savedInstanceState);")
+        with open(activity, "w", encoding="utf-8") as f: f.write(activity_text)
 
     print(f"Íconos copiados: {copied} PNGs en {RES_DIR}")
     print(f"Color de fondo actualizado: {bg_color_path}")
