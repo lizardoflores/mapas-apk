@@ -28,25 +28,17 @@ python3 scripts/configure-android.py
 
 ## GitHub Actions
 
-El workflow `.github/workflows/build-apk.yml` usa `actions/checkout@v5`, `setup-node@v5`, `setup-java@v5` y `upload-artifact@v5`. Construye `assembleRelease`, activa R8 y firma el APK.
+El workflow `.github/workflows/build-apk.yml` usa `actions/checkout@v5`, `setup-node@v5`, `setup-java@v5` y `upload-artifact@v5`. Construye `assembleDebug`. Gradle firma automáticamente el APK con la clave de depuración; no requiere keystore ni secretos de firma.
 
-Secrets requeridos:
+Secret requerido:
 
 - `FIREBASE_API_KEY`
-- `ANDROID_KEYSTORE_BASE64` (keystore en Base64)
-- `ANDROID_KEYSTORE_PASSWORD`
-- `ANDROID_KEY_ALIAS`
-- `ANDROID_KEY_PASSWORD`
+
+No se requieren `ANDROID_KEYSTORE_BASE64`, contraseñas ni alias de firma. El APK Debug queda firmado automáticamente con la clave de depuración generada por Gradle en el runner.
 
 El `versionName` se deriva del tag `v*` o del número de ejecución (`17.0.<run_number>`). `versionCode` usa `170000 + run_number` para mantenerlo por encima de la versión 16. El commit corto y la versión se inyectan en el panel de diagnóstico.
 
-Para generar `ANDROID_KEYSTORE_BASE64`:
-
-```bash
-base64 -w 0 ruta5-release.keystore
-```
-
-No se debe subir el keystore al repositorio.
+**Nota:** este APK sirve para instalación y pruebas. Para distribuir una versión Release o publicar en Google Play se necesitará configurar una firma de lanzamiento permanente.
 
 ## Firebase
 
@@ -79,7 +71,7 @@ Las pruebas unitarias cubren normalización GPS, sentido inferido, avance por KM
 - Foreground Service Android para alertas de estaciones de servicio y áreas de descanso.
 - Clustering Leaflet, búsqueda con debounce, modo carretera y Wake Lock.
 - Diagnóstico básico y exportación del registro local de errores.
-- Build Release firmado, R8 y versionado de CI.
+- Build Debug firmado automáticamente por Gradle y versionado de CI; no requiere keystore propio.
 
 ## Limitaciones conocidas
 

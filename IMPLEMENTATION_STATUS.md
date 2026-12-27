@@ -12,7 +12,7 @@
 | 8 | Duplicados JSON/KML | Implementada | Valida esquema, proximidad/nombre/sentido y presenta resumen antes de importar. |
 | 9 | Conflictos offline | Parcial | `updatedAt`, `updatedAtMs`, `updatedBy` y cola local de reintentos; no resuelve todas las ediciones concurrentes multiusuario. |
 | 10 | Backup incremental | Parcial | Exporta sala activa y salas presentes en caché local; no enumera salas remotas desconocidas. |
-| 11 | Release firmado + R8 | Implementada en CI | Requiere los cuatro secrets de firma y keystore. No se puede generar APK firmado local sin ese keystore. |
+| 11 | Compilación APK sin keystore propio | Implementada en CI | El workflow genera `assembleDebug`; Gradle firma automáticamente con la clave debug del runner. No es un APK Release para Google Play. |
 | 12 | Versionado automático | Implementada | Run number / tag Git; commit y versión en diagnóstico. |
 | 13 | Firebase Secrets y reglas | Parcial | API key inyectada desde Secret; `database.rules.json` valida estructura. Lectura/escritura siguen abiertas para compatibilidad sin Auth. |
 | 14 | Tests unitarios | Base implementada | Cinco pruebas Node para coordenadas, sentido, KM, esquema y duplicados. |
@@ -35,7 +35,7 @@
 
 ### Fase 2 — Integración Android y entrega
 - Modificados: `scripts/configure-android.py`, `.github/workflows/build-apk.yml`, `README.md`.
-- Creados: `native/android/RouteAlertsPlugin.java`, `native/android/RouteAlertService.java`, `native/android/DocumentFilesPlugin.java`, `scripts/configure-release.py`, `android-proguard-rules.pro`, `database.rules.json`.
+- Creados: `native/android/RouteAlertsPlugin.java`, `native/android/RouteAlertService.java`, `native/android/DocumentFilesPlugin.java`, `database.rules.json`.
 
 ### Fase 3 — Pendientes antes de considerar la suite completa
 - Calibración del KM actual desde referencias de ruta fiables y orden direccional por KM.
@@ -43,4 +43,4 @@
 - Protocolo LWW/merge transaccional de ediciones concurrentes y sincronización de la cola offline con confirmación remota.
 - Inventario remoto de salas y backup global de Firebase.
 - Auditoría de permisos Android completa, UX de reintento contextual y pruebas instrumentadas en dispositivo.
-- Validación de firma y compilación real en GitHub Actions con el keystore del propietario.
+- Validación de compilación real en GitHub Actions; el APK Debug usa la firma automática de Gradle.

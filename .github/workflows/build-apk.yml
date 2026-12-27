@@ -1,4 +1,4 @@
-name: Build Android APK (Ruta5-NS)
+name: Build Android APK Debug (Ruta5-NS)
 
 on:
   push:
@@ -81,38 +81,18 @@ jobs:
         env:
           VERSION_CODE: ${{ steps.android_version.outputs.version_code }}
         run: python3 scripts/configure-android.py
-      - name: Decode Android signing keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-        run: |
-          test -n "$KEYSTORE_BASE64" || (echo 'Falta ANDROID_KEYSTORE_BASE64' && exit 1)
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
-      - name: Configure signed Release and R8
-        env:
-          ANDROID_KEYSTORE_FILE: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          test -n "$ANDROID_KEYSTORE_PASSWORD" && test -n "$ANDROID_KEY_ALIAS" && test -n "$ANDROID_KEY_PASSWORD"
-          cd android/app && python3 ../../scripts/configure-release.py
-      - name: Build signed Release APK
+      - name: Build Debug APK (Gradle debug signing)
         working-directory: android
-        env:
-          ANDROID_KEYSTORE_FILE: release.keystore
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleDebug --no-daemon
       - name: Prepare APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk Ruta5-NS-${{ github.run_number }}.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Ruta5-NS-${{ github.run_number }}-debug.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: Ruta5-NS-release-${{ github.run_number }}
-          path: Ruta5-NS-${{ github.run_number }}.apk
+          name: Ruta5-NS-debug-${{ github.run_number }}
+          path: Ruta5-NS-${{ github.run_number }}-debug.apk
           if-no-files-found: error
       - name: Publish GitHub Release
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
@@ -121,10 +101,10 @@ jobs:
           tag_name: v17-build-${{ github.run_number }}
           name: Ruta5-NS v17 (Build #${{ github.run_number }})
           body: |
-            APK Release firmado.
+            APK Debug firmado automáticamente por Gradle con la clave de depuración.
             Commit: `${{ github.sha }}`
             Run: `${{ github.run_number }}`
-          files: Ruta5-NS-${{ github.run_number }}.apk
+          files: Ruta5-NS-${{ github.run_number }}-debug.apk
           make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

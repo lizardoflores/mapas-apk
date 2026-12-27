@@ -177,10 +177,6 @@ def patch_app_version():
         wrapper_text = re.sub(r"distributionUrl=.*", "distributionUrl=https\\://services.gradle.org/distributions/gradle-8.10.2-all.zip", wrapper_text)
         with open(wrapper, "w", encoding="utf-8", newline="\n") as wf: wf.write(wrapper_text)
 
-    rules_src = "android-proguard-rules.pro"
-    rules_dst = os.path.join("android", "app", "proguard-rules.pro")
-    if os.path.exists(rules_src): shutil.copy2(rules_src, rules_dst)
-
     print(
         f"Versión Android actualizada en {gradle_path}: versionCode={version_code}, versionName={version_name}"
     )
