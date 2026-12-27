@@ -69,9 +69,17 @@ jobs:
             fs.writeFileSync(f,s);
           }
           NODE
+      - name: Calculate Android version code
+        id: android_version
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        shell: bash
+        run: |
+          VERSION_CODE=$((170000 + RUN_NUMBER))
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
       - name: Configure Android manifest and version
         env:
-          VERSION_CODE: ${{ 170000 + github.run_number }}
+          VERSION_CODE: ${{ steps.android_version.outputs.version_code }}
         run: python3 scripts/configure-android.py
       - name: Decode Android signing keystore
         env:
