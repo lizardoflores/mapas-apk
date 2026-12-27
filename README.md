@@ -57,6 +57,10 @@ node --check www/js/app.js
 
 Las pruebas unitarias cubren normalización GPS, sentido inferido, avance por KM, validación de POI/sala y detección de duplicados.
 
+## Corrección v17.3 — Plugin SAF
+
+`native/android/DocumentFilesPlugin.java` importa `androidx.activity.result.ActivityResult`, conforme a la API de Capacitor Android 7.4.3. El tipo `com.getcapacitor.ActivityResult` no existe y provocaba el error `cannot find symbol` durante `compileDebugJavaWithJavac`. El callback `@ActivityCallback` y el flujo `ACTION_CREATE_DOCUMENT` se mantienen sin cambios funcionales.
+
 ## Funcionalidades añadidas en esta versión
 
 - Filtro automático de sentido basado en rumbo GPS, con selector manual que prevalece.

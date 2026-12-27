@@ -37,7 +37,14 @@
 - Modificados: `scripts/configure-android.py`, `.github/workflows/build-apk.yml`, `README.md`.
 - Creados: `native/android/RouteAlertsPlugin.java`, `native/android/RouteAlertService.java`, `native/android/DocumentFilesPlugin.java`, `database.rules.json`.
 
-### Fase 3 — Pendientes antes de considerar la suite completa
+### Fase 3 — Corrección de compatibilidad Capacitor 7.4.3 (v17.3)
+- Corregido `native/android/DocumentFilesPlugin.java`: `ActivityResult` ahora se importa desde `androidx.activity.result.ActivityResult`, que es el tipo utilizado por `@ActivityCallback` y `Plugin.startActivityForResult` en Capacitor Android 7.4.3.
+- Se conserva el flujo SAF `ACTION_CREATE_DOCUMENT`, la escritura UTF-8, la respuesta JS (`uri`, `saved`) y el manejo de cancelación/errores.
+- `scripts/configure-android.py` copia el archivo corregido al proyecto Android generado durante CI, por lo que no se requiere modificar manualmente el directorio `android/`.
+- Añadida prueba estática para impedir que vuelva a introducirse el import incorrecto.
+- Validación local: 7 pruebas Node aprobadas y sintaxis Python validada. La compilación Gradle completa debe confirmarse en GitHub Actions; la instalación de dependencias npm en este entorno agotó el tiempo disponible.
+
+### Fase 4 — Pendientes antes de considerar la suite completa
 - Calibración del KM actual desde referencias de ruta fiables y orden direccional por KM.
 - Precarga de tiles por corredor y control de caché en bytes reales.
 - Protocolo LWW/merge transaccional de ediciones concurrentes y sincronización de la cola offline con confirmación remota.
