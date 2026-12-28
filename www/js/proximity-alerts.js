@@ -1,28 +1,35 @@
 /**
- * Ruta5-NS (Capacitor) - Alertas de proximidad de paradas (5 km antes)
+ * Ruta5-NS (Capacitor) - Alertas de proximidad usando distancia real por carretera (5 km)
+ * y comprobación de que el POI esté por delante del vehículo.
  */
+
+import {
+  distanciaHaversineKm,
+  distanciaPorCarreteraKm,
+  estaPorDelante
+} from './ruta5-geometry.js';
 
 export const RADIO_ALERTA_KM = 5.0;
 const poisAlertados = new Set();
 
-export function distanciaHaversineKm(lat1, lng1, lat2, lng2) {
-  const R = 6371;
-  const dLat = (lat2 - lat1) * (Math.PI / 180);
-  const dLng = (lng2 - lng1) * (Math.PI / 180);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * (Math.PI / 180)) *
-      Math.cos(lat2 * (Math.PI / 180)) *
-      Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
+export { distanciaHaversineKm, distanciaPorCarreteraKm, estaPorDelante };
 
 export function resetAlertasProximidad() {
   poisAlertados.clear();
 }
 
-export function evaluarAlertasProximidad(latActual, lngActual, poisFiltrados, onAlert, radioKm = RADIO_ALERTA_KM) {
+export function evaluarAlertasProximidad(
+  latActual,
+  lngActual,
+  poisFiltrados,
+  onAlert,
+  opciones = {}
+) {
   if (!Array.isArray(poisFiltrados) || typeof onAlert !== 'function') return [];
+
+  const radioKm = typeof opciones === 'number' ? opciones : (opciones.radioKm ?? RADIO_ALERTA_KM);
+  const sentido = typeof opciones === 'object' ? (opciones.sentido ?? null) : null;
+  const soloPorDelante = typeof opciones === 'object' ? (opciones.soloPorDelante ?? true) : true;
   const disparadas = [];
 
   for (const poi of poisFiltrados) {
@@ -31,15 +38,20 @@ export function evaluarAlertasProximidad(latActual, lngActual, poisFiltrados, on
     const lng = Number(poi.lng);
     if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
 
-    const distKm = distanciaHaversineKm(latActual, lngActual, lat, lng);
-    if (distKm <= radioKm) {
+    if (soloPorDelante && sentido && !estaPorDelante(latActual, lngActual, lat, lng, sentido)) {
+      continue;
+    }
+
+    const distCarreteraKm = distanciaPorCarreteraKm(latActual, lngActual, lat, lng);
+    if (distCarreteraKm <= radioKm) {
       poisAlertados.add(poi.id);
       if (navigator.vibrate) {
         navigator.vibrate([200, 100, 200]);
       }
-      const evento = { poi, distKm };
+      const distRectaKm = distanciaHaversineKm(latActual, lngActual, lat, lng);
+      const evento = { poi, distKm: distCarreteraKm, distCarreteraKm, distRectaKm };
       disparadas.push(evento);
-      onAlert(poi, distKm);
+      onAlert(poi, distCarreteraKm, evento);
     }
   }
   return disparadas;

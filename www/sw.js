@@ -2,7 +2,7 @@
  * Ruta5-NS (Capacitor / Leaflet) - Service Worker con caché offline de tiles y app shell
  */
 
-const APP_CACHE = 'ruta5-ns-app-v16.5';
+const APP_CACHE = 'ruta5-ns-app-v16.6';
 const TILE_CACHE = 'ruta5-ns-tiles-v1';
 const MAX_TILES = 800;
 
@@ -18,8 +18,12 @@ const APP_ASSETS = [
   './js/pois.js',
   './js/storage.js',
   './js/utils.js',
+  './js/ruta5-geometry.js',
   './js/sentido-auto.js',
-  './js/proximity-alerts.js'
+  './js/proximity-alerts.js',
+  './js/poi-state.js',
+  './js/nearby-and-list.js',
+  './js/fullscreen-mode.js'
 ];
 
 self.addEventListener('install', (event) => {
