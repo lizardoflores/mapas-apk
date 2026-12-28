@@ -3,6 +3,10 @@ name: Build Android APK (Ruta5-NS - Incremental desde v16.5)
 on:
   push:
     branches: [ main ]
+    paths-ignore:
+      - 'README.md'
+      - '**/*.md'
+      - 'database.rules.json'
   workflow_dispatch:
     inputs:
       major_version:
