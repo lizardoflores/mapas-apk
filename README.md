@@ -1,12 +1,12 @@
-# Ruta5-NS v16.11 — Proyecto Capacitor Android (Limpio y Optimizado)
+# Ruta5-NS v16.15 — Proyecto Capacitor Android (Limpio y Optimizado)
 
 Aplicación móvil colaborativa en **Capacitor + HTML5/CSS3/JS + Leaflet 1.9.4 + Firebase Realtime Database (`mapas-90c5f`)** para gestionar y navegar paradas en la Ruta 5 Chile.
 
-## Optimizaciones aplicadas en v16.11
+## Optimizaciones aplicadas en v16.15
 
 - **Limpieza de módulos huérfanos:** Se eliminaron 8 archivos JS sin uso (`gps.js`, `pois.js`, `storage.js`, `utils.js`, `navigation.js`, `nearby-and-list.js`, `poi-state-ui.js`, `firebase.js`) y `www/css/poi-state.css`.
 - **CSS consolidado:** Estilos de favoritos, visitados, filtros rápidos, sincronización offline y pantalla completa unificados en `www/css/styles.css`.
-- **Service Worker liviano (`www/sw.js`):** Caché `ruta5-ns-app-v16.11` limitado únicamente a los archivos activos más caché de tiles (`MAX_TILES = 800`).
+- **Service Worker liviano (`www/sw.js`):** Caché `ruta5-ns-app-v16.15` limitado únicamente a los archivos activos más caché de tiles (`MAX_TILES = 800`).
 - **Rendimiento en `www/js/app.js`:**
   - Eliminada función sin uso `calcDistanceKm()`.
   - `renderMarkers()` actualiza el ícono (`setIcon()`) solo cuando cambia `tipoParada`, favorito o visitado (`visualKey`).
