@@ -1,4 +1,4 @@
-# Ruta5-NS v16.9 — Proyecto Capacitor Android (Limpio y Optimizado)
+# Ruta5-NS v16.11 — Proyecto Capacitor Android (Limpio y Optimizado)
 
 Aplicación móvil colaborativa en **Capacitor + HTML5/CSS3/JS + Leaflet 1.9.4 + Firebase Realtime Database (`mapas-90c5f`)** para gestionar y navegar paradas en la Ruta 5 Chile.
 
