@@ -2,7 +2,7 @@
  * Ruta5-NS (Capacitor / Leaflet) - Service Worker con caché offline de tiles y app shell
  */
 
-const APP_CACHE = 'ruta5-ns-app-v17.0';
+const APP_CACHE = 'ruta5-ns-app-v16.5';
 const TILE_CACHE = 'ruta5-ns-tiles-v1';
 const MAX_TILES = 800;
 

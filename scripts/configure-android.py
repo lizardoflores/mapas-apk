@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Configura AndroidManifest.xml (permisos y <queries> para Maps/Waze) y
-sincroniza versionCode / versionName incremental (major.minor) en build.gradle(.kts).
+sincroniza versionCode / versionName incremental (iniciando en 16.5) en build.gradle(.kts).
 """
 import json
 import os
@@ -76,18 +76,19 @@ def patch_manifest():
 
 
 def patch_app_version():
-    if not os.path.exists(PACKAGE_JSON_PATH):
-        raise FileNotFoundError(f"No se encontró {PACKAGE_JSON_PATH}.")
-
-    with open(PACKAGE_JSON_PATH, "r", encoding="utf-8") as f:
-        pkg = json.load(f)
+    if os.path.exists(PACKAGE_JSON_PATH):
+        with open(PACKAGE_JSON_PATH, "r", encoding="utf-8") as f:
+            pkg = json.load(f)
+        pkg_version = str(pkg.get("version", "16.5")).strip()
+    else:
+        pkg_version = "16.5"
 
     env_version = os.environ.get("APP_VERSION_NAME", "").strip()
-    version_name = env_version or str(pkg.get("version", "17.0")).strip()
+    version_name = env_version or pkg_version or "16.5"
 
     match = re.match(r"^(\d+)(?:\.(\d+))?", version_name)
-    major = int(match.group(1)) if match else 17
-    minor = int(match.group(2)) if (match and match.group(2) is not None) else 0
+    major = int(match.group(1)) if match else 16
+    minor = int(match.group(2)) if (match and match.group(2) is not None) else 5
 
     env_code = os.environ.get("APP_VERSION_CODE", "").strip()
     version_code = int(env_code) if env_code.isdigit() else (major * 100 + minor)

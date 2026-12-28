@@ -7,10 +7,9 @@ export function detectarSentidoAutomatico(headingDeg, speedMs, minSpeedMs = 3.0)
     return null;
   }
   if (speedMs != null && !Number.isNaN(speedMs) && speedMs < minSpeedMs) {
-    return null; // Evita cambios erráticos detenido o a baja velocidad
+    return null;
   }
   const normalized = ((headingDeg % 360) + 360) % 360;
-  // Rumbo sur (90° a 270°) -> Norte-Sur; resto -> Sur-Norte
   return (normalized >= 90 && normalized <= 270) ? 'Norte-Sur' : 'Sur-Norte';
 }
 

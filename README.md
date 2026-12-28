@@ -1,6 +1,14 @@
-# Ruta5-NS v17.0 — Paquete de mejoras (Capacitor / Leaflet)
+# Ruta5-NS v16.5+ — Paquete de mejoras y versionado incremental (Capacitor / Leaflet)
 
-Paquete consolidado con los módulos y configuraciones aplicables a la base **Ruta5-NS v16 (Capacitor + Leaflet + Firebase RTDB)**. No modifica la arquitectura hacia Android nativo ni Kotlin/Jetpack Compose.
+Paquete consolidado para la base **Ruta5-NS v16 (Capacitor + Leaflet + Firebase RTDB)** con versionado automático incremental a partir de **v16.5** (`16.5` -> `16.6` -> `16.7`...).
+
+## Cómo funciona el versionado incremental
+
+- El workflow `.github/workflows/build-apk.yml` busca el último tag `v<MAJOR>.*` en el repositorio:
+  - Si aún no existe ningún tag `v16.*` (o es menor a `16.5`), la compilación inicia en **v16.5** (`versionCode: 1605`).
+  - En cada compilación posterior, incrementa automáticamente el número menor en `+1` (`16.6`, `16.7`, etc.) y `versionCode` en `+1` (`1606`, `1607`, etc.).
+- El workflow publica un **GitHub Release** con el tag `v<VERSION>` y adjunta `Ruta5-NS-v<VERSION>.apk`, para que la siguiente compilación detecte automáticamente la versión anterior.
+- `scripts/configure-android.py` sincroniza `versionName` y `versionCode` en `android/app/build.gradle(.kts)` usando las variables de entorno `APP_VERSION_NAME` y `APP_VERSION_CODE` (o `package.json` como respaldo).
 
 ## Contenido del paquete
 
@@ -11,18 +19,4 @@ Paquete consolidado con los módulos y configuraciones aplicables a la base **Ru
 - `www/sw.js`: Service Worker con caché offline de tiles (Leaflet/OSM) y límite de tamaño (`MAX_TILES`).
 - `scripts/configure-android.py`: Sincronización de `versionName`/`versionCode` incremental (`major.minor`), permisos y `<queries>` para Maps/Waze.
 - `database.rules.json`: Reglas de validación de estructura y tipos en Firebase Realtime Database (`mapas-90c5f`).
-- `.github/workflows/build-apk.yml`: Workflow de referencia para verificación de compilación Android incremental (ej. `v17.0` -> `v17.1`).
-
-## Uso sugerido
-
-1. Copiar los archivos deseados sobre la raíz del proyecto `Ruta5-NS-v16`.
-2. Configurar en GitHub (`Settings -> Secrets and variables -> Actions`) los secrets:
-   - `FIREBASE_API_KEY`
-   - `FIREBASE_AUTH_DOMAIN`
-   - `FIREBASE_DATABASE_URL`
-   - `FIREBASE_PROJECT_ID` (`mapas-90c5f`)
-   - `FIREBASE_STORAGE_BUCKET`
-   - `FIREBASE_MESSAGING_SENDER_ID`
-   - `FIREBASE_APP_ID`
-3. Cargar `database.rules.json` en la pestaña **Rules** de Firebase Realtime Database (`mapas-90c5f`).
-4. El workflow `.github/workflows/build-apk.yml` puede ejecutarse manualmente (`workflow_dispatch`) para verificar la compilación APK sin alterar la aplicación base.
+- `.github/workflows/build-apk.yml`: Workflow de compilación Android con incremento automático desde `v16.5` y publicación en Releases.
