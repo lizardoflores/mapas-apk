@@ -1,5 +1,20 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
     import { getDatabase, ref, onValue, set, remove, update } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-database.js";
+    import { distanciaPorCarreteraKm, estaPorDelante } from "./ruta5-geometry.js";
+    import { detectarSentidoAutomatico } from "./sentido-auto.js";
+    import { evaluarAlertasProximidad } from "./proximity-alerts.js";
+    import {
+      esFavorito,
+      toggleFavorito,
+      esVisitado,
+      toggleVisitado,
+      descargarDatosViaje,
+      cargarDatosViaje,
+      encolarCambio,
+      obtenerColaPendiente,
+      iniciarAutoSync
+    } from "./poi-state.js";
+    import { alternarPantallaCompleta } from "./fullscreen-mode.js";
 
     // =========================================================================
     // CONFIGURACIÓN FIREBASE (mapas-90c5f)
@@ -133,6 +148,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
     let currentHeading = null;
     let followGpsMode = true;
     let deleteTargetId = null;
+    let soloFavoritos = false;
+    let ocultarVisitados = false;
+    let currentSpeedMs = null;
     let unsubscribeRoom = null;
     let wakeLockSentinel = null;
     let activeSheetId = null;
@@ -241,13 +259,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
           const matchTipo = fTipo === 'TODOS' || p.tipoParada === fTipo;
           const matchSentido = fSentido === 'TODOS' || p.sentido === fSentido;
           if (!matchTipo || !matchSentido) return false;
+          if (soloFavoritos && !esFavorito(p.id)) return false;
+          if (ocultarVisitados && esVisitado(p.id)) return false;
           return matchesSearchQuery(p, q);
         })
         .map(p => {
           const distKm = currentPos
-            ? calcDistanceKm(currentPos.lat, currentPos.lng, p.lat, p.lng)
+            ? distanciaPorCarreteraKm(currentPos.lat, currentPos.lng, p.lat, p.lng)
             : null;
-          return { ...p, _distKm: distKm };
+          return { ...p, _distKm: distKm, _fav: esFavorito(p.id), _vis: esVisitado(p.id) };
         });
 
       if (sortByDistance && currentPos) {
@@ -341,6 +361,14 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
           updateSyncChip('ok', `${labelName} (${Object.keys(poisMap).length})`);
         },
         (error) => {
+          if (Object.keys(poisMap).length === 0) {
+            const pack = cargarDatosViaje(roomCode);
+            if (pack && Array.isArray(pack.pois) && pack.pois.length > 0) {
+              poisMap = {};
+              pack.pois.forEach(p => { if (p && p.id) poisMap[p.id] = p; });
+              refreshUI();
+            }
+          }
           updateSyncChip('err', `${labelName} (${Object.keys(poisMap).length})`);
           showToast(`Sin conexión nube: ${error.code || 'modo local'}`);
         }
@@ -352,9 +380,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       saveLocalCache();
       refreshUI();
 
+      if (!navigator.onLine) {
+        encolarCambio({ tipo: 'upsert', roomId: roomCode, poi: parada });
+        updateOfflineSyncStatus();
+        showToast('Guardado offline (se sincronizará al volver conexión).');
+        return;
+      }
       try {
         await set(ref(db, `rooms/${roomCode}/paradas/${parada.id}`), parada);
       } catch (err) {
+        encolarCambio({ tipo: 'upsert', roomId: roomCode, poi: parada });
+        updateOfflineSyncStatus();
         showToast(`Guardado local (sin red: ${err.code || 'offline'}).`);
       }
     }
@@ -364,9 +400,17 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       saveLocalCache();
       refreshUI();
 
+      if (!navigator.onLine) {
+        encolarCambio({ tipo: 'delete', roomId: roomCode, poiId: id });
+        updateOfflineSyncStatus();
+        showToast('Eliminado offline (se sincronizará al volver conexión).');
+        return;
+      }
       try {
         await remove(ref(db, `rooms/${roomCode}/paradas/${id}`));
       } catch {
+        encolarCambio({ tipo: 'delete', roomId: roomCode, poiId: id });
+        updateOfflineSyncStatus();
         showToast('Eliminado local (sin conexión a la nube).');
       }
     }
@@ -443,11 +487,19 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       });
     }
 
-    function createPinIcon(tipoParada) {
+    function createPinIcon(tipoParada, poiId = null) {
       const style = TIPO_STYLES[tipoParada] || TIPO_STYLES['Otro'];
+      const fav = poiId != null && esFavorito(poiId);
+      const vis = poiId != null && esVisitado(poiId);
+      const extraClass = `${fav ? ' pin-favorite' : ''}${vis ? ' pin-visited' : ''}`;
+      const badge = vis
+        ? '<span class="pin-status-badge vis">✓</span>'
+        : fav
+          ? '<span class="pin-status-badge fav">★</span>'
+          : '';
       return L.divIcon({
         className: '',
-        html: `<div class="custom-pin" style="background:${style.color};">${style.svg}</div>`,
+        html: `<div class="custom-pin${extraClass}" style="background:${style.color};position:relative;">${style.svg}${badge}</div>`,
         iconSize: [34, 34],
         iconAnchor: [17, 34],
         popupAnchor: [0, -34]
@@ -513,7 +565,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
         String(p.lugar ?? ''),
         String(p.tipoParada ?? ''),
         String(p.km ?? 0),
-        String(p.sentido ?? '')
+        String(p.sentido ?? ''),
+        esFavorito(p.id) ? 1 : 0,
+        esVisitado(p.id) ? 1 : 0
       ]);
     }
 
@@ -560,12 +614,30 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
             <a href="${wazeUrl}" target="_blank" rel="noopener" class="nav-link nav-waze">Waze</a>
           </div>
           <div class="poi-card-row">
+            <button type="button" class="nav-link nav-fav${esFavorito(p.id) ? ' active' : ''}">${esFavorito(p.id) ? '★ Favorito' : '☆ Favorito'}</button>
+            <button type="button" class="nav-link nav-vis${esVisitado(p.id) ? ' active' : ''}">${esVisitado(p.id) ? '✓ Visitado' : '○ Visitado'}</button>
+          </div>
+          <div class="poi-card-row">
             <button type="button" class="nav-link nav-edit">Editar</button>
             <button type="button" class="nav-link nav-share">Compartir</button>
           </div>
           <button type="button" class="nav-link nav-del">Eliminar</button>
         </div>
       `;
+
+      container.querySelector('.nav-fav').addEventListener('click', () => {
+        haptic(12);
+        const nuevo = toggleFavorito(p.id);
+        showToast(nuevo ? 'Marcado como favorito.' : 'Quitado de favoritos.');
+        refreshUI();
+      });
+
+      container.querySelector('.nav-vis').addEventListener('click', () => {
+        haptic(12);
+        const nuevo = toggleVisitado(p.id);
+        showToast(nuevo ? 'Parada marcada como visitada.' : 'Parada desmarcada.');
+        refreshUI();
+      });
 
       container.querySelector('.nav-edit').addEventListener('click', () => {
         haptic(12);
@@ -641,9 +713,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
           // Actualizar marcador existente en sitio (sin clearLayers)
           existing.marker.setLatLng([p.lat, p.lng]);
-          if (existing.tipoParada !== p.tipoParada) {
-            existing.marker.setIcon(createPinIcon(p.tipoParada));
-          }
+          existing.marker.setIcon(createPinIcon(p.tipoParada, p.id));
           const updatedContainer = buildPopupElement(p);
           if (existing.marker.getPopup()) {
             existing.marker.setPopupContent(updatedContainer);
@@ -657,7 +727,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
         }
 
         const marker = L.marker([p.lat, p.lng], {
-          icon: createPinIcon(p.tipoParada)
+          icon: createPinIcon(p.tipoParada, p.id)
         });
         const container = buildPopupElement(p);
 
@@ -704,16 +774,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
           ? `<span class="poi-dist-tag">${formatDistance(p._distKm)}</span>`
           : '';
 
+        const fav = esFavorito(p.id);
+        const vis = esVisitado(p.id);
         const item = document.createElement('div');
-        item.className = 'poi-list-item';
+        item.className = `poi-list-item${fav ? ' is-favorite' : ''}${vis ? ' is-visited' : ''}`;
         item.innerHTML = `
           <div class="poi-list-info">
             <div class="poi-list-top">
-              <div class="poi-list-name">${escapeHtml(p.lugar)}</div>
+              <div class="poi-list-name">${fav ? '★ ' : ''}${vis ? '✓ ' : ''}${escapeHtml(p.lugar)}</div>
               ${distBadge}
             </div>
             <div class="poi-list-bottom-row">
               <div class="poi-item-actions">
+                <button type="button" class="poi-icon-btn poi-btn-fav${fav ? ' active' : ''}" title="Favorito" aria-label="Favorito">${fav ? '★' : '☆'}</button>
+                <button type="button" class="poi-icon-btn poi-btn-vis${vis ? ' active' : ''}" title="Visitado" aria-label="Visitado">${vis ? '✓' : '○'}</button>
                 <a href="${wazeUrl}" target="_blank" rel="noopener" class="poi-icon-btn poi-btn-waze" title="Ir con Waze" aria-label="Navegar con Waze">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
                     <polygon points="3 11 22 2 13 21 11 13 3 11"></polygon>
@@ -729,6 +803,20 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
           haptic(12);
           closeAllSheets();
           focusPoiOnMap(p);
+        });
+
+        item.querySelector('.poi-btn-fav').addEventListener('click', (e) => {
+          e.stopPropagation();
+          haptic(10);
+          toggleFavorito(p.id);
+          refreshUI();
+        });
+
+        item.querySelector('.poi-btn-vis').addEventListener('click', (e) => {
+          e.stopPropagation();
+          haptic(10);
+          toggleVisitado(p.id);
+          refreshUI();
         });
 
         item.querySelector('.poi-btn-waze').addEventListener('click', (e) => {
@@ -758,11 +846,15 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
       navigator.geolocation.watchPosition(
         (pos) => {
-          const { latitude, longitude, accuracy, heading } = pos.coords;
+          const { latitude, longitude, accuracy, heading, speed } = pos.coords;
           currentPos = { lat: latitude, lng: longitude };
           if (typeof heading === 'number' && !Number.isNaN(heading)) {
             currentHeading = heading;
           }
+          if (typeof speed === 'number' && !Number.isNaN(speed)) {
+            currentSpeedMs = speed;
+          }
+          detectarSentidoAutomatico(currentHeading, currentSpeedMs, latitude, longitude);
 
           updateGpsChip('ok', `GPS ±${Math.round(accuracy)}m`);
 
@@ -788,6 +880,22 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
           }
 
           refreshUI();
+
+          const sentidoActivo = document.getElementById('sentidoFilter')?.value;
+          evaluarAlertasProximidad(
+            latitude,
+            longitude,
+            getFilteredList(''),
+            (poi, distCarreteraKm) => {
+              haptic(35);
+              showToast(`Próxima parada (${formatDistance(distCarreteraKm)}): ${poi.lugar}`);
+            },
+            {
+              radioKm: 5.0,
+              sentido: sentidoActivo && sentidoActivo !== 'TODOS' ? sentidoActivo : detectAutoSentido(),
+              soloPorDelante: true
+            }
+          );
         },
         () => {
           updateGpsChip('err', 'GPS inactivo');
@@ -877,9 +985,13 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
     function detectAutoSentido() {
       const fSentido = document.getElementById('sentidoFilter').value;
       if (fSentido === 'Norte-Sur' || fSentido === 'Sur-Norte') return fSentido;
-      if (typeof currentHeading === 'number') {
-        return (currentHeading > 90 && currentHeading < 270) ? 'Norte-Sur' : 'Sur-Norte';
-      }
+      const geoSentido = detectarSentidoAutomatico(
+        currentHeading,
+        currentSpeedMs,
+        currentPos ? currentPos.lat : null,
+        currentPos ? currentPos.lng : null
+      );
+      if (geoSentido) return geoSentido;
       return roomCode === 'hacia-la-serena' ? 'Sur-Norte' : 'Norte-Sur';
     }
 
@@ -1258,6 +1370,68 @@ SENTIDO: ${safeCdata(p.sentido)}]]></description>
         });
       }
     }
+
+
+    // =========================================================================
+    // INTEGRACIÓN v16.8: Favoritos/Visitados, Descarga Offline, Auto-Sync y Pantalla Completa
+    // =========================================================================
+    function updateOfflineSyncStatus() {
+      const el = document.getElementById('offlineSyncStatus');
+      if (!el) return;
+      const pending = obtenerColaPendiente().length;
+      el.textContent = pending > 0
+        ? `${pending} cambio(s) pendiente(s) de sincronizar`
+        : 'Sin cambios pendientes';
+    }
+
+    document.getElementById('downloadTripBtn')?.addEventListener('click', () => {
+      haptic(15);
+      const pois = Object.values(poisMap);
+      const res = descargarDatosViaje(roomCode, pois);
+      showToast(
+        res.ok
+          ? `Viaje guardado offline: ${res.total} paradas de "${getRoomDisplayName(roomCode)}".`
+          : 'No se pudo guardar el viaje localmente.'
+      );
+    });
+
+    document.getElementById('fullscreenBtn')?.addEventListener('click', async () => {
+      haptic(12);
+      const active = await alternarPantallaCompleta(map);
+      document.getElementById('fullscreenBtn')?.classList.toggle('active', active);
+      showToast(active ? 'Modo pantalla completa activado.' : 'Modo pantalla completa desactivado.');
+    });
+
+    document.getElementById('filterFavBtn')?.addEventListener('click', (e) => {
+      haptic(10);
+      soloFavoritos = !soloFavoritos;
+      e.currentTarget.classList.toggle('active', soloFavoritos);
+      e.currentTarget.setAttribute('aria-pressed', String(soloFavoritos));
+      refreshUI();
+    });
+
+    document.getElementById('filterHideVisBtn')?.addEventListener('click', (e) => {
+      haptic(10);
+      ocultarVisitados = !ocultarVisitados;
+      e.currentTarget.classList.toggle('active', ocultarVisitados);
+      e.currentTarget.setAttribute('aria-pressed', String(ocultarVisitados));
+      refreshUI();
+    });
+
+    iniciarAutoSync(async (item) => {
+      if (item.tipo === 'upsert' && item.poi) {
+        await set(ref(db, `rooms/${item.roomId}/paradas/${item.poi.id}`), item.poi);
+      } else if (item.tipo === 'delete' && item.poiId) {
+        await remove(ref(db, `rooms/${item.roomId}/paradas/${item.poiId}`));
+      }
+    }, (resultado) => {
+      updateOfflineSyncStatus();
+      if (resultado.sincronizados > 0) {
+        showToast(`Sincronizados ${resultado.sincronizados} cambio(s) pendiente(s).`);
+      }
+    });
+
+    updateOfflineSyncStatus();
 
     initMap();
     initGeolocation();

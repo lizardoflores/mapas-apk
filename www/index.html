@@ -16,6 +16,7 @@
         integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 
   <link rel="stylesheet" href="./css/styles.css">
+  <link rel="stylesheet" href="./css/poi-state.css">
 </head>
 <body>
   <!-- v16: Pantalla de inicio (Splash) -->
@@ -51,6 +52,15 @@
     <!-- Derecha: Botones superiores + Room seleccionado + Estado de GPS + Sentido de tránsito -->
     <div class="header-right-stack">
       <div class="header-actions-row">
+        <button id="fullscreenBtn" class="circle-btn" aria-label="Modo pantalla completa" title="Modo pantalla completa">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+
         <button id="wakeLockBtn" class="circle-btn" aria-label="Mantener pantalla encendida" title="Mantener pantalla encendida">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="5"></circle>
@@ -172,6 +182,10 @@
         <div class="list-toolbar-subrow">
           <input type="search" id="listSearchInput" class="list-search" placeholder="Buscar lugar o km...">
           <button type="button" id="sortModeBtn" class="sort-toggle-btn">KM</button>
+        </div>
+        <div class="list-quick-filters">
+          <button type="button" id="filterFavBtn" class="quick-filter-btn" aria-pressed="false">★ Solo favoritos</button>
+          <button type="button" id="filterHideVisBtn" class="quick-filter-btn" aria-pressed="false">Ocultar visitados</button>
         </div>
       </div>
 
@@ -302,6 +316,8 @@
 
         <div class="cfg-section-heading">3. Respaldo y Archivos</div>
         <div class="cfg-btn-group">
+          <button type="button" id="downloadTripBtn" class="cfg-btn cfg-btn-secondary">Descargar datos de viaje (offline)</button>
+          <small id="offlineSyncStatus" class="offline-sync-status">Sin cambios pendientes</small>
           <button type="button" id="exportJsonBtn" class="cfg-btn cfg-btn-secondary">Exportar respaldo (.JSON)</button>
           <button type="button" id="exportKmlBtn" class="cfg-btn cfg-btn-secondary">Exportar para Google Earth / Maps (.KML)</button>
           <button type="button" id="importJsonBtn" class="cfg-btn cfg-btn-secondary">Importar desde archivo (.JSON)</button>

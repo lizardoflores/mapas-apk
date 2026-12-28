@@ -2,7 +2,7 @@
   "rules": {
     "rooms": {
       "$roomId": {
-        "pois": {
+        "paradas": {
           "$poiId": {
             ".read": true,
             ".write": true,
@@ -15,7 +15,7 @@
             "lng": { ".validate": "newData.isNumber() && newData.val() >= -76 && newData.val() <= -66" },
             "gps": { ".validate": "!newData.exists() || newData.isString()" },
             "sentido": { ".validate": "newData.isString() && (newData.val() === 'Norte-Sur' || newData.val() === 'Sur-Norte' || newData.val() === 'Ambos')" },
-            "$other": { ".validate": false }
+            "$other": { ".validate": true }
           }
         }
       }
