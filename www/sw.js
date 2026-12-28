@@ -1,8 +1,8 @@
 /**
- * Ruta5-NS (Capacitor / Leaflet) - Service Worker optimizado v16.9
+ * Ruta5-NS (Capacitor / Leaflet) - Service Worker optimizado v16.11
  */
 
-const APP_CACHE = 'ruta5-ns-app-v16.9';
+const APP_CACHE = 'ruta5-ns-app-v16.11';
 const TILE_CACHE = 'ruta5-ns-tiles-v1';
 const MAX_TILES = 800;
 
