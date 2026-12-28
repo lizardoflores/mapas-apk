@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """
-Configura AndroidManifest.xml (permisos, <queries> y atributos de ícono),
-sincroniza versionCode/versionName desde package.json en build.gradle(.kts)
-y aplica los íconos adaptativos y heredados de Ruta5-NS.
+Configura AndroidManifest.xml (permisos y <queries> para Maps/Waze) y
+sincroniza versionCode / versionName incremental (major.minor) en build.gradle(.kts).
 """
 import json
 import os
 import re
-import shutil
 import xml.etree.ElementTree as ET
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -15,8 +13,6 @@ ET.register_namespace("android", ANDROID_NS)
 
 PACKAGE_JSON_PATH = "package.json"
 MANIFEST_PATH = os.path.join("android", "app", "src", "main", "AndroidManifest.xml")
-RES_DIR = os.path.join("android", "app", "src", "main", "res")
-ICONS_SRC_DIR = "android-icons"
 GRADLE_CANDIDATES = (
     os.path.join("android", "app", "build.gradle"),
     os.path.join("android", "app", "build.gradle.kts"),
@@ -34,28 +30,6 @@ REQUIRED_PACKAGES = [
     "com.waze",
 ]
 
-ADAPTIVE_ICON_FILES = (
-    "ic_launcher.png",
-    "ic_launcher_round.png",
-    "ic_launcher_foreground.png",
-    "ic_launcher_background.png",
-    "ic_launcher_monochrome.png",
-)
-
-IC_LAUNCHER_BG_COLOR_XML = """<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <color name="ic_launcher_background">#166534</color>
-</resources>
-"""
-
-ADAPTIVE_ICON_XML = """<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
-</adaptive-icon>
-"""
-
 
 def attr(name):
     return f"{{{ANDROID_NS}}}{name}"
@@ -70,25 +44,10 @@ def patch_manifest():
     tree = ET.parse(MANIFEST_PATH)
     root = tree.getroot()
 
-    app_el = root.find("application")
-    if app_el is not None:
-        app_el.set(attr("icon"), "@mipmap/ic_launcher")
-        app_el.set(attr("roundIcon"), "@mipmap/ic_launcher_round")
-
     existing_perms = {el.get(attr("name")) for el in root.findall("uses-permission")}
     for perm in REQUIRED_PERMISSIONS:
         if perm not in existing_perms:
             root.append(ET.Element("uses-permission", {attr("name"): perm}))
-
-    existing_features = {el.get(attr("name")) for el in root.findall("uses-feature")}
-    gps_feature = "android.hardware.location.gps"
-    if gps_feature not in existing_features:
-        root.append(
-            ET.Element(
-                "uses-feature",
-                {attr("name"): gps_feature, attr("required"): "false"},
-            )
-        )
 
     queries_el = root.find("queries")
     if queries_el is None:
@@ -108,12 +67,10 @@ def patch_manifest():
         )
         if not exists:
             intent_el = ET.SubElement(queries_el, "intent")
-            ET.SubElement(
-                intent_el, "action", {attr("name"): "android.intent.action.VIEW"}
-            )
+            ET.SubElement(intent_el, "action", {attr("name"): "android.intent.action.VIEW"})
             ET.SubElement(intent_el, "data", {attr("scheme"): scheme})
 
-    ET.indent(tree, space="    ")
+    ET.indent(tree, space="  ")
     tree.write(MANIFEST_PATH, encoding="utf-8", xml_declaration=True)
     print(f"Manifest actualizado: {MANIFEST_PATH}")
 
@@ -125,9 +82,15 @@ def patch_app_version():
     with open(PACKAGE_JSON_PATH, "r", encoding="utf-8") as f:
         pkg = json.load(f)
 
-    version_name = str(pkg.get("version", "16.0.0")).strip()
-    major_match = re.match(r"^(\d+)", version_name)
-    version_code = int(major_match.group(1)) if major_match else 16
+    env_version = os.environ.get("APP_VERSION_NAME", "").strip()
+    version_name = env_version or str(pkg.get("version", "17.0")).strip()
+
+    match = re.match(r"^(\d+)(?:\.(\d+))?", version_name)
+    major = int(match.group(1)) if match else 17
+    minor = int(match.group(2)) if (match and match.group(2) is not None) else 0
+
+    env_code = os.environ.get("APP_VERSION_CODE", "").strip()
+    version_code = int(env_code) if env_code.isdigit() else (major * 100 + minor)
 
     gradle_path = next((p for p in GRADLE_CANDIDATES if os.path.exists(p)), None)
     if gradle_path is None:
@@ -151,55 +114,15 @@ def patch_app_version():
 
     if n_code != 1 or n_name != 1:
         raise RuntimeError(
-            f"No se pudo actualizar versión en {gradle_path} (versionCode={n_code}, versionName={n_name})."
+            f"No se pudo actualizar versión en {gradle_path} (versionCode={n_code}, versionName={n_name})"
         )
 
-    with open(gradle_path, "w", encoding="utf-8", newline="\n") as f:
+    with open(gradle_path, "w", encoding="utf-8") as f:
         f.write(content)
 
-    print(
-        f"Versión Android actualizada en {gradle_path}: versionCode={version_code}, versionName={version_name}"
-    )
-
-
-def copy_icons():
-    if not os.path.isdir(ICONS_SRC_DIR):
-        raise FileNotFoundError(f"Directorio {ICONS_SRC_DIR} no encontrado.")
-
-    copied = 0
-    for density_dir in sorted(os.listdir(ICONS_SRC_DIR)):
-        src_folder = os.path.join(ICONS_SRC_DIR, density_dir)
-        dst_folder = os.path.join(RES_DIR, density_dir)
-        if not os.path.isdir(src_folder):
-            continue
-        os.makedirs(dst_folder, exist_ok=True)
-        for fname in sorted(os.listdir(src_folder)):
-            if fname in ADAPTIVE_ICON_FILES:
-                shutil.copy2(
-                    os.path.join(src_folder, fname),
-                    os.path.join(dst_folder, fname),
-                )
-                copied += 1
-
-    values_dir = os.path.join(RES_DIR, "values")
-    os.makedirs(values_dir, exist_ok=True)
-    bg_color_path = os.path.join(values_dir, "ic_launcher_background.xml")
-    with open(bg_color_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(IC_LAUNCHER_BG_COLOR_XML)
-
-    anydpi_dir = os.path.join(RES_DIR, "mipmap-anydpi-v26")
-    os.makedirs(anydpi_dir, exist_ok=True)
-    for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
-        xml_path = os.path.join(anydpi_dir, xml_name)
-        with open(xml_path, "w", encoding="utf-8", newline="\n") as f:
-            f.write(ADAPTIVE_ICON_XML)
-
-    print(f"Íconos copiados: {copied} PNGs en {RES_DIR}")
-    print(f"Color de fondo actualizado: {bg_color_path}")
-    print(f"Descriptores adaptativos escritos en: {anydpi_dir}")
+    print(f"Versión aplicada: {version_name} (versionCode={version_code})")
 
 
 if __name__ == "__main__":
     patch_manifest()
     patch_app_version()
-    copy_icons()

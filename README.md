@@ -1,20 +1,28 @@
-# Ruta5-NS v16 — Proyecto Capacitor Android
+# Ruta5-NS v17.0 — Paquete de mejoras (Capacitor / Leaflet)
 
-## Cambios aplicados en v16
-- **Renombrado del proyecto:** `Paradas en Ruta` → `Ruta5-NS` (`appId`: `com.lizardo.ruta5ns`, `package.json`: `ruta5-ns`).
-- **Versión base actualizada:** `16.0.0` (`versionCode: 16`, `versionName: "16.0.0"`, `CACHE_NAME: 'ruta5-ns-android-v16'`).
-- **Desacoplamiento de `www/index.html`:**
-  - Estilos CSS extraídos a `www/css/styles.css`.
-  - Lógica JavaScript principal extraída a `www/js/app.js`.
-- **Service Worker actualizado (`www/sw.js`):** Caché precargada para `css/styles.css`, `js/app.js` y todos los módulos en `www/js/`.
-- **Compilación y publicación automática (`.github/workflows/build-apk.yml`):**
-  - Verificación de seguridad para impedir API keys literales en el repositorio.
-  - Inyección de `secrets.FIREBASE_API_KEY` en `android/app/src/main/assets/public/js/app.js`.
-  - Sincronización de versión, permisos e íconos con `scripts/configure-android.py`.
-  - Compilación automática de `Ruta5-NS-v16.apk`, carga como artefacto y publicación en GitHub Releases (`v16-build-<run_number>`).
+Paquete consolidado con los módulos y configuraciones aplicables a la base **Ruta5-NS v16 (Capacitor + Leaflet + Firebase RTDB)**. No modifica la arquitectura hacia Android nativo ni Kotlin/Jetpack Compose.
 
-## Despliegue en GitHub
-1. Descomprima el contenido de `Ruta5-NS-v16.zip` en la raíz del repositorio (incluyendo `.github/`).
-2. En **Settings → Secrets and variables → Actions → New repository secret**, cree el secret `FIREBASE_API_KEY` con su clave de Firebase.
-3. Ejecute `git push` a la rama `main` (o ejecute el workflow manualmente desde la pestaña **Actions → Build Android APK (Ruta5-NS v16)**).
-4. Descargue `Ruta5-NS-v16.apk` desde **Releases** o desde el artefacto `Ruta5-NS-v16-debug-apk`.
+## Contenido del paquete
+
+- `www/js/sentido-auto.js`: Detección automática de sentido de circulación (`Norte-Sur` / `Sur-Norte`) por rumbo GPS y filtrado de POIs.
+- `www/js/navigation.js`: Accesos directos a Google Maps y Waze.
+- `www/js/proximity-alerts.js`: Cálculo de distancia Haversine y alerta de proximidad a 5 km con vibración y deduplicación.
+- `www/js/firebase.js`: Configuración externalizada mediante marcadores de posición (`__FIREBASE_*__`).
+- `www/sw.js`: Service Worker con caché offline de tiles (Leaflet/OSM) y límite de tamaño (`MAX_TILES`).
+- `scripts/configure-android.py`: Sincronización de `versionName`/`versionCode` incremental (`major.minor`), permisos y `<queries>` para Maps/Waze.
+- `database.rules.json`: Reglas de validación de estructura y tipos en Firebase Realtime Database (`mapas-90c5f`).
+- `.github/workflows/build-apk.yml`: Workflow de referencia para verificación de compilación Android incremental (ej. `v17.0` -> `v17.1`).
+
+## Uso sugerido
+
+1. Copiar los archivos deseados sobre la raíz del proyecto `Ruta5-NS-v16`.
+2. Configurar en GitHub (`Settings -> Secrets and variables -> Actions`) los secrets:
+   - `FIREBASE_API_KEY`
+   - `FIREBASE_AUTH_DOMAIN`
+   - `FIREBASE_DATABASE_URL`
+   - `FIREBASE_PROJECT_ID` (`mapas-90c5f`)
+   - `FIREBASE_STORAGE_BUCKET`
+   - `FIREBASE_MESSAGING_SENDER_ID`
+   - `FIREBASE_APP_ID`
+3. Cargar `database.rules.json` en la pestaña **Rules** de Firebase Realtime Database (`mapas-90c5f`).
+4. El workflow `.github/workflows/build-apk.yml` puede ejecutarse manualmente (`workflow_dispatch`) para verificar la compilación APK sin alterar la aplicación base.
