@@ -1,0 +1,122 @@
+/* Ruta5-NS v16.7 - Estilos de Favoritos, Visitados, Lista y Pantalla Completa */
+
+.poi-marker-favorite {
+  filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.85));
+}
+
+.poi-marker-visited {
+  opacity: 0.65;
+  filter: grayscale(0.6);
+}
+
+.poi-popup-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.poi-popup-actions button {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.poi-popup-actions button.active-fav {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.poi-popup-actions button.active-vis {
+  background: #e2e8f0;
+  border-color: #64748b;
+  color: #334155;
+  font-weight: 600;
+}
+
+.poi-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.poi-list-row.is-favorite {
+  border-left: 3px solid #f59e0b;
+}
+
+.poi-list-row.is-visited {
+  opacity: 0.7;
+  background: #f8fafc;
+}
+
+.poi-list-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.poi-list-main strong {
+  font-size: 14px;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.poi-list-main small {
+  font-size: 12px;
+  color: #475569;
+}
+
+.poi-list-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.poi-list-actions button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.poi-list-empty {
+  padding: 16px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.offline-sync-status {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  color: #475569;
+}
+
+/* Modo pantalla completa */
+body.r5-fullscreen .secondary-control,
+body.r5-fullscreen .room-chip-btn,
+body.r5-fullscreen .sentido-pill-select,
+body.r5-fullscreen .poi-list-panel {
+  display: none !important;
+}
+
+body.r5-fullscreen #map {
+  height: 100vh !important;
+  width: 100vw !important;
+}

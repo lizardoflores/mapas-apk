@@ -1,18 +1,22 @@
-# Ruta5-NS v16.6 — Mejoras sobre base v16.5 (Capacitor / Leaflet)
+# Ruta5-NS v16.7 — Paquete consolidado de mejoras (Capacitor / Leaflet)
 
-Paquete modular construido sobre la base **Ruta5-NS-v16.5-capacitor-patch-v2** (Capacitor + Leaflet + Firebase RTDB), sin portar a Android nativo.
+Construido a partir del contenido de `Ruta5-NS-v16.6-capacitor-mejoras.zip` manteniendo la arquitectura **Capacitor + Leaflet + Firebase RTDB** (sin código nativo Kotlin).
 
-## Nuevas capacidades incluidas
+## Contenido incluido (15 archivos)
 
-1. **Distancia real por carretera (`www/js/ruta5-geometry.js`):** Polilínea de referencia de la Ruta 5 Chile (La Serena – Santiago – Puerto Montt) para calcular kilómetros restantes por carretera (`distanciaPorCarreteraKm`) y proyección sobre el eje vial (`proyectarEnRuta5`).
-2. **Detección de sentido estabilizada (`www/js/sentido-auto.js`):** Usa el rumbo real del tramo de Ruta 5 más cercano (en lugar del corte fijo 90°–270°) y estabiliza la detección mediante una ventana móvil de 5 lecturas GPS con consenso mayoritario.
-3. **Alertas de proximidad por carretera (`www/js/proximity-alerts.js`):** Calcula la distancia real por carretera y verifica mediante `estaPorDelante()` que el POI esté por delante del vehículo antes de disparar la alerta (radio 5 km).
-4. **Favoritos y POIs visitados (`www/js/poi-state.js`):** Persistencia local para marcar favoritos y paradas visitadas, con estilos visuales diferenciados para marcadores Leaflet (`obtenerEstiloMarcador`).
-5. **Descarga de datos de viaje y sincronización offline (`www/js/poi-state.js`):** Guarda localmente todos los POIs de una sala antes de salir (`descargarDatosViaje`) y encola modificaciones sin conexión para enviarlas automáticamente al recuperar Internet (`iniciarAutoSync`).
-6. **Detección de POIs cercanos y vista de lista (`www/js/nearby-and-list.js`):** Identifica las paradas más relevantes próximas al vehículo y genera una lista ordenada por kilometraje o distancia real por carretera.
-7. **Modo pantalla completa (`www/js/fullscreen-mode.js`):** Oculta controles secundarios (`body.r5-fullscreen`) para maximizar el área del mapa.
-8. **CI/CD y configuración:** Conserva `www/js/navigation.js`, `www/js/firebase.js`, `www/sw.js` (precaché de todos los módulos nuevos), `scripts/configure-android.py`, `database.rules.json` y `.github/workflows/build-apk.yml` (con caché de Gradle y versionado incremental desde `16.5`).
+- **Geometría y navegación:** `www/js/ruta5-geometry.js`, `www/js/sentido-auto.js`, `www/js/proximity-alerts.js`, `www/js/navigation.js`.
+- **Estado local y sincronización offline:** `www/js/poi-state.js` y el nuevo conector de interfaz **`www/js/poi-state-ui.js`** (marcadores diferenciados en Leaflet, botones Favorito/Visitado en popup, descarga de viaje por sala y cola offline con auto-sync).
+- **Estilos visuales:** **`www/css/poi-state.css`** (estilos para favoritos, visitados, acciones de popup, vista de lista y modo pantalla completa).
+- **Lista, cercanos y pantalla completa:** `www/js/nearby-and-list.js`, `www/js/fullscreen-mode.js`.
+- **Infraestructura:** `www/js/firebase.js`, `www/sw.js` (`ruta5-ns-app-v16.7`), `scripts/configure-android.py`, `database.rules.json`, `.github/workflows/build-apk.yml`.
 
-## Integración rápida
+## Integración rápida en la app existente
 
-Copiar los archivos sobre la raíz del proyecto `Ruta5-NS-v16.5-capacitor-patch-v2` e importar las funciones necesarias desde `www/js/app.js`.
+1. En `www/index.html`:
+   - Agregue `<link rel="stylesheet" href="./css/poi-state.css">`.
+   - Verifique que `app.js` cargue con `type="module"`.
+   - En el menú de ajustes, agregue `<button type="button" id="downloadTripBtn">Descargar datos de viaje (offline)</button>` y `<small id="offlineSyncStatus" class="offline-sync-status">Sin cambios pendientes</small>`.
+2. En `www/js/app.js`, importe los helpers de `./poi-state-ui.js`:
+   - `crearMarcadorPoi(L, poi, () => renderPois())` para crear marcadores con estilos de favorito/visitado y botones en el popup.
+   - `conectarDescargaViaje(btn, () => currentRoomId, () => currentPois)` para guardar y recuperar datos de viaje sin conexión.
+   - `conectarAutoSync(statusEl, syncHandler)` para encolar cambios offline y sincronizarlos automáticamente al recuperar Internet.
