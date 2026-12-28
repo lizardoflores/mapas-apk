@@ -81,7 +81,7 @@ jobs:
         run: |
           node -e '
             const fs = require("fs");
-            const files = ["www/index.html", "www/js/app.js", "www/js/firebase.js"];
+            const files = ["www/index.html", "www/js/app.js"];
             for (const p of files) {
               if (!fs.existsSync(p)) continue;
               const content = fs.readFileSync(p, "utf8");
@@ -91,9 +91,8 @@ jobs:
               }
             }
             const appJs = fs.readFileSync("www/js/app.js", "utf8");
-            const fbJs = fs.existsSync("www/js/firebase.js") ? fs.readFileSync("www/js/firebase.js", "utf8") : "";
-            if (!appJs.includes("__FIREBASE_API_KEY__") && !fbJs.includes("__FIREBASE_API_KEY__")) {
-              console.error("ERROR: Falta el marcador __FIREBASE_API_KEY__ en www/js/app.js o www/js/firebase.js");
+            if (!appJs.includes("__FIREBASE_API_KEY__")) {
+              console.error("ERROR: Falta el marcador __FIREBASE_API_KEY__ en www/js/app.js");
               process.exit(1);
             }
             console.log("OK: repositorio limpio sin API keys literales.");
@@ -124,8 +123,7 @@ jobs:
             }
             const placeholder = "__FIREBASE_API_KEY__";
             const targets = [
-              "android/app/src/main/assets/public/js/app.js",
-              "android/app/src/main/assets/public/js/firebase.js"
+              "android/app/src/main/assets/public/js/app.js"
             ];
             let replaced = false;
             for (const target of targets) {
