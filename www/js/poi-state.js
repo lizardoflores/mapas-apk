@@ -74,9 +74,9 @@ export function obtenerEstiloMarcador(poi) {
     return { className: 'poi-marker-visited', fillColor: '#64748b', color: '#334155', opacity: 0.65, badge: '✓' };
   }
   if (fav) {
-    return { className: 'poi-marker-favorite', fillColor: '#f59e0b', color: '#b45309', opacity: 1.0, badge: '★' };
+    return { className: 'poi-marker-favorite', fillColor: '#f97316', color: '#c2410c', opacity: 1.0, badge: '★' };
   }
-  return { className: 'poi-marker-default', fillColor: '#15803d', color: '#064e3b', opacity: 1.0, badge: '' };
+  return { className: 'poi-marker-default', fillColor: '#0ea5e9', color: '#0369a1', opacity: 1.0, badge: '' };
 }
 
 // --- DESCARGA DE DATOS DE VIAJE (OFFLINE) ---

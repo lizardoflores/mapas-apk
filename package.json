@@ -1,8 +1,8 @@
 {
   "name": "ruta5-ns",
-  "version": "16.15.0",
+  "version": "16.16.0",
   "private": true,
-  "description": "Proyecto Capacitor Android para Ruta5-NS v16 (CSS/JS desacoplados, splash, onboarding, alias fijos, paleta verde/ámbar)",
+  "description": "Proyecto Capacitor Android para Ruta5-NS v16.16 (tema claro único, paleta azul claro/verde esmeralda/naranjo, iconos renovados)",
   "scripts": {
     "cap:configure": "python3 scripts/configure-android.py",
     "cap:sync": "npx cap sync android"

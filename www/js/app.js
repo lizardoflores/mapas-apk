@@ -93,11 +93,11 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
 
     const TIPO_STYLES = {
       'Área de descanso': {
-        color: '#16a34a',
+        color: '#10b981',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3L4 14h16L12 3z"/><line x1="12" y1="14" x2="12" y2="21"/></svg>'
       },
       'Estación de servicio': {
-        color: '#15803d',
+        color: '#0ea5e9',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18"/><path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2"/><line x1="6" y1="7" x2="12" y2="7"/></svg>'
       },
       'Peaje': {
@@ -105,7 +105,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
       },
       'Restaurante / Comida': {
-        color: '#ea580c',
+        color: '#f97316',
         svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><line x1="7" y1="2" x2="7" y2="22"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/></svg>'
       },
       'Mirador / Turístico': {
@@ -412,8 +412,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
       activeMapKey = layerKey;
       savePrefs();
 
-      document.body.classList.toggle('dark-ui', Boolean(cfg.dark));
-      document.getElementById('themeColorMeta').setAttribute('content', cfg.dark ? '#0f172a' : '#15803d');
+      document.body.classList.remove('dark-ui');
+      const metaTheme = document.getElementById('themeColorMeta');
+      if (metaTheme) metaTheme.setAttribute('content', '#0EA5E9');
 
       if (currentTileLayer) {
         map.removeLayer(currentTileLayer);
@@ -862,7 +863,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
             });
             userMarker = L.marker([latitude, longitude], { icon, interactive: false, zIndexOffset: 1000 }).addTo(map);
             userCircle = L.circle([latitude, longitude], {
-              radius: accuracy, color: '#15803d', fillOpacity: 0.08, weight: 1, interactive: false
+              radius: accuracy, color: '#0EA5E9', fillOpacity: 0.10, weight: 1.5, interactive: false
             }).addTo(map);
           } else {
             userMarker.setLatLng([latitude, longitude]);
