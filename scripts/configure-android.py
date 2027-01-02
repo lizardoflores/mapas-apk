@@ -6,6 +6,7 @@ sincroniza versionCode / versionName incremental (iniciando en 16.5) en build.gr
 import json
 import os
 import re
+import shutil
 import xml.etree.ElementTree as ET
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
@@ -33,6 +34,53 @@ REQUIRED_PACKAGES = [
 
 def attr(name):
     return f"{{{ANDROID_NS}}}{name}"
+
+
+
+def sync_android_icons():
+    """Copia los iconos versionados del repositorio al proyecto Android generado."""
+    source_root = os.path.join("android-icons")
+    resource_root = os.path.join("android", "app", "src", "main", "res")
+    densities = ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi")
+    icon_names = (
+        "ic_launcher.png",
+        "ic_launcher_round.png",
+        "ic_launcher_background.png",
+        "ic_launcher_foreground.png",
+        "ic_launcher_monochrome.png",
+    )
+
+    if not os.path.isdir(resource_root):
+        raise FileNotFoundError(
+            f"No se encontró {resource_root}. Ejecute primero: npx cap add android"
+        )
+
+    copied = 0
+    for density in densities:
+        source_dir = os.path.join(source_root, f"mipmap-{density}")
+        target_dir = os.path.join(resource_root, f"mipmap-{density}")
+        os.makedirs(target_dir, exist_ok=True)
+        for icon_name in icon_names:
+            source = os.path.join(source_dir, icon_name)
+            if not os.path.isfile(source):
+                raise FileNotFoundError(f"Falta el icono Android: {source}")
+            shutil.copy2(source, os.path.join(target_dir, icon_name))
+            copied += 1
+
+    adaptive_dir = os.path.join(resource_root, "mipmap-anydpi-v26")
+    os.makedirs(adaptive_dir, exist_ok=True)
+    adaptive_xml = """<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  <background android:drawable="@mipmap/ic_launcher_background" />
+  <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+  <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>
+"""
+    for xml_name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+        with open(os.path.join(adaptive_dir, xml_name), "w", encoding="utf-8") as f:
+            f.write(adaptive_xml)
+
+    print(f"Iconos Android sincronizados: {copied} PNG + 2 iconos adaptativos en {resource_root}")
 
 
 def patch_manifest():
@@ -125,5 +173,6 @@ def patch_app_version():
 
 
 if __name__ == "__main__":
+    sync_android_icons()
     patch_manifest()
     patch_app_version()
