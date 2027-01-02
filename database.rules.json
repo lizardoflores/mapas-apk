@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "rooms": {
+      "$roomId": {
+        "paradas": {
+          "$poiId": {
+            ".read": true,
+            ".write": true,
+            ".validate": "newData.hasChildren(['id', 'lugar', 'tipoParada', 'km', 'lat', 'lng', 'sentido'])",
+            "id": { ".validate": "newData.isString() && newData.val().length > 0" },
+            "lugar": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120" },
+            "tipoParada": { ".validate": "newData.isString() && newData.val().length > 0" },
+            "km": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+            "lat": { ".validate": "newData.isNumber() && newData.val() >= -56 && newData.val() <= -17" },
+            "lng": { ".validate": "newData.isNumber() && newData.val() >= -76 && newData.val() <= -66" },
+            "gps": { ".validate": "!newData.exists() || newData.isString()" },
+            "sentido": { ".validate": "newData.isString() && (newData.val() === 'Norte-Sur' || newData.val() === 'Sur-Norte' || newData.val() === 'Ambos')" },
+            "$other": { ".validate": true }
+          }
+        }
+      }
+    }
+  }
+}
